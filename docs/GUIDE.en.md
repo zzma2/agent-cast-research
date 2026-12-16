@@ -58,7 +58,7 @@ Open Claude Code inside Cage. Reconnect `computer` via `/mcp` or start a new ses
 
 For real experiments use [desktop handoff](#desktop-handoff-and-files). See the [revision example](RESEARCH.en.md#revising-a-paper).
 
-The Claude Code tool is `mcp__computer__agent_cast`. Where available, type `/mcp__computer__agent-cast` followed by your request. In Claude Desktop look for Agent Cast under computer in the “/” or “+” menu. Native tool testing covered Claude Code. Desktop discovery was not independently confirmed.
+The Claude Code tool is `mcp__computer__agent_cast`. Where available, type `/mcp__computer__agent-cast` followed by your request. In Claude Desktop look for Agent Cast under computer in the “/” or “+” menu. The entry point can differ by client.
 
 Review the recipient, text and mode. `codex` or `gemini` targets one assistant. `both` uses one request for two. Use `ask` for advice and `work` only when explicitly requesting new source code. Limit the main task to 1,000 characters, each brief to 240 characters and all arguments together to 3,800 bytes. Omit chat history, machine details, URLs, credentials and private paths. Screening can miss sensitive material.
 
@@ -103,7 +103,7 @@ The first lead is the initial writer. Choosing one sends no message and opens no
 - For files all three need, use Finder to place them anywhere in the project. An existing `资料/` directory is optional. Review metadata, permissions and links. Attachments can reach the selected service and may be unavailable to the next assistant.
 - Return to app reopens the current client. Before switching, save and stop the task and click End desktop handoff. This releases the claim while leaving the client open. Stop any independently opened windows yourself.
 - Choose Terminal for command-line work. The interactive process releases the project when it exits normally. The tool prevents simultaneous terminal and desktop handoffs for a project.
-- To continue without the panel, see [manual handoff](../README.en.md#manual-handoff). To check the example, see [offline tests](../README.en.md#try-the-offline-example).
+- Without the panel, write verified progress, next steps and relative file paths in `PROGRESS.md`. Stop the current assistant’s edits before opening the same folder in another client.
 
 ### When quota runs out
 
@@ -209,4 +209,4 @@ Run `/usr/bin/python3 -I -B tests/run.py` from the repository root for offline t
 
 - **Cast Meter.** Synthetic data was used to check both interface languages, lead selection and cancellation. Offline tests cover login item migration, file changes, quota interruptions and consecutive handoffs. Verify the actual folder after switching desktop clients.
 - **OneDrive.** Tests on one Mac covered sync status, a single-project mount, file readback and revocation. Two independent directories simulated a switch between machines. Sync latency between physical devices remains untested.
-- **Agent Cast.** Claude Code inside Cage has been tested with one and two assistants. Routing decisions can vary by task. Automatic grants, retrieval and deduplication used offline simulations. No permanent grant was enabled on a live account. Client and network checks describe conditions at the time of inspection.
+- **Agent Cast.** The [offline example](RESEARCH.en.md#offline-rehearsal) checks local calculations. Live collaboration also requires signed-in clients with available quota. Network checks describe conditions at the time of inspection.

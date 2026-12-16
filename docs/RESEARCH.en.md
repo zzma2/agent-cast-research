@@ -47,39 +47,41 @@ Folder names confer no write protection. Review generated code and reproduce res
 
 ## Revising a paper
 
-In the [example on the home page](../README.en.md#example-paper-revision), a reviewer asks whether gains are stable across seeds and worth the extra training time. Replace the paths below with your own.
+In the [retrieval assistant example](../README.en.md#accuracy-is-up-eight-points-would-you-ship-it), the reviewer wants to isolate the effect of reranking. The release team needs to choose a version. Send these prompts one stage at a time. All figures in the example are fictional. Use your logs for real decisions.
 
 ### Plan the comparison
 
-Have Claude review existing runs in Cage. Gemini needs only the question, constraints and budget for an independent proposal.
+Paste both paragraphs into Claude Code inside Cage. No files are required. For your own project, include only the scoring logic and conditions you are authorized to share.
 
-> List the seeds already run for each method and flag comparable pairs. We can afford ten additional runs, counting one method on one seed as one run. Compare your plan with an independent alternative. Prioritize missing pairs, specify controls and define success. Put the proposed plan in PROGRESS.md and wait for approval before training.
+> The old search assistant retrieved 20 papers without reranking. It answered 82 of 100 questions correctly with no timeouts. The new version retrieves 40 papers and reranks them. On the same questions, it got 72 right, 8 wrong and timed out on 20. The script drops timeouts before calculating accuracy. Our release metric is the fraction of all questions answered correctly within 30 seconds.
+>
+> Use Agent Cast to ask Codex to check what happens when the scorer drops timeouts and propose a regression test for the denominator. Ask Gemini for two controls that separate candidate count from reranking. Check whether we can reuse the two existing runs. Give me the plan first. Don’t edit files or run the experiment.
 
-**Check** the seed list, metric direction, timing boundaries and treatment of failures. Skip new runs if the existing evidence already answers the question.
+**Check the plan.** Use one question ID as the unit of analysis. Decide in advance how to count late and missing responses. Use the same questions, corpus version, model, hardware and timing rules in all four conditions. If the original runs differ on any of these, flag the mismatch and revisit the budget.
 
 ### Run and check the experiment
 
-Approve the plan and stop Claude’s edits. Use [Project Handoff](GUIDE.en.md#desktop-handoff-and-files) to let Codex work in the verified folder. A normal consultation cannot run the project’s scripts.
+To run the experiment, start with a project that contains the code and data. Ask Claude to record the approved plan in `PROGRESS.md`, save and stop editing. Use [Project Handoff](GUIDE.en.md#desktop-handoff-and-files) to let Codex open the same folder. Verify the folder, paste the handoff and add the following request.
 
-> Follow the approved plan in PROGRESS.md. Check the training scripts, split, hardware and timing. Look for duplicate runs, missing pairs and failures before submitting anything. Run only approved jobs and stop on a budget or environment mismatch. Record method, seed, metric, time, status and log path in results/runs.csv. Include reproduction commands and remaining problems.
+> Start with the full question list. Join the evaluation logs by question ID and check for duplicates, missing records and timeouts. Add a regression test where 72 correct, 8 wrong and 20 timeouts out of 100 questions give 72% correct within the deadline. Once it passes, run only the two controls, 20 papers with reranking and 40 without it. Save per-question status, timing and configuration in results/runs.csv. Record the reproduction command and any anomalies.
 
-**Check** that each comparison maps to two runs. Separate unpaired runs, failures and mismatched timing conditions. Record remote job IDs and status.
+**Check the results.** Every configuration should cover the same questions. Count each question once under a predefined rule. A missing log entry could indicate a logging failure. Investigate ambiguous cases before reporting results. Record remote job IDs to avoid duplicate submissions after a handoff.
 
 ### Design the figure
 
 Once Codex saves and stops, return the project to Claude.
 
-> Verify results/runs.csv against the logs. On the left, plot the new method minus baseline by seed with a zero line and label the better direction. On the right, compare training time for the same seeds in the same order, with units. Save the script and figure. Report the pair count and exclusions in the caption. If removing any one seed reverses the conclusion, report that and keep the full results.
+> Check results/runs.csv against the logs. On the horizontal axis, label the two positions “Without reranking” and “With reranking”. Plot the fraction of all questions answered correctly within 30 seconds on the vertical axis. Draw separate lines for 20 and 40 candidates. Show counts of correct answers, incorrect answers and timeouts for each configuration alongside the plot. Save the plotting script. Flag missing data.
 
-**Check** a plotted point by finding its two source rows and recalculating it. Compare units, legend, sign and prose.
+**Check the figure.** For the fictional results on the home page, reranking changes the score by 86 − 82 = +4 percentage points with 20 candidates and 72 − 80 = −8 points with 40 candidates. The direction reverses. Aggregate scores alone cannot show individual response times or locate the bottleneck.
 
 ### Draft and verify the response
 
-Use the original Claude conversation. Approve only the necessary summary for Gemini.
+Give Gemini a verified summary. Have Claude check the draft against the original records.
 
-> Ask Gemini for an independent point-by-point reply based on the reviewer’s concerns, experimental conditions and verified numbers. For each point, state what we did, what the evidence supports and what remains uncertain. Mark unsupported claims. Check every number, unit and figure reference against the table and captions, then save paper/response.md.
+> Ask Gemini to draft a reviewer response explaining the excluded timeouts, the corrected metric and the results by candidate count. Verify each number and figure reference, then save the response in paper/response.md. Write a separate merge recommendation for the developers, including outstanding latency checks and the conditions for a fresh evaluation.
 
-**Before submission**, check both stability and training cost. The researcher decides whether a performance gain justifies the extra time.
+**Before submission**, limit the paper’s claims to the evidence from this test set. Set release criteria, including a separate evaluation set, a timeout threshold and a resource budget, before retesting.
 
 ## Offline rehearsal
 

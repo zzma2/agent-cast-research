@@ -1,112 +1,106 @@
 # Agent Cast Research
 
-[简体中文](README.md) · **English**　|　[Install](#install-on-macos) · [User guide](docs/GUIDE.en.md) · [Research examples](docs/RESEARCH.en.md) · [Security](SECURITY.en.md)
+[简体中文](README.md) · **English**　|　[Quick start](#install-on-macos) · [User guide](docs/GUIDE.en.md) · [Research examples](docs/RESEARCH.en.md) · [Security](SECURITY.en.md)
 
-**Stay in Claude Code inside Cage while Codex checks the code and Gemini proposes a design on your Mac. Both replies come back to the same conversation.**
+**Start a conversation with Claude inside Cage. Have Codex review the code and Gemini design the experiment on your Mac. Both replies come back to the same chat.**
 
-![A kitten at a laptop and an owl with a chart help a fox spot the missing zero in a manuscript.](docs/images/collaboration.jpg)
+Agent Cast Research is a macOS toolkit for researchers and developers in mainland China and elsewhere who use Claude through [Cage](https://claude-cage.com/). Assign the work in Claude Code or let Claude decide when to ask for help. Agent Cast carries the briefs and replies between clients, so you can stop copying context across three windows.
 
-## The zero that went missing from Table 2
+![A fox checks experiment notes with a magnifying glass while a kitten reviews code and an owl holds up a chart.](docs/images/collaboration.jpg)
 
-Your revision is due tomorrow. On the last pass, you notice a mean of **0.8500** in Table 2 and **0.5667** in the figure. You can reproduce both numbers from the same data.
+## Accuracy is up eight points. Would you ship it?
 
-The [sample file](examples/research/scores.csv) has just four scores, in order — `0.80`, a blank, `0.90` and `0`.
+*A fictional story about a paper revision and a release deadline.*
 
-Here’s one way the conversation could go. Start with Claude inside Cage.
+It’s Thursday evening. Your revision is due in 36 hours. Your team has added a step to the literature search assistant that reorders papers by relevance. You’ve just written your favorite sentence in the abstract.
 
-> The table and figure use the same score column. Why do the means disagree? Ask Codex for a minimal example that reproduces the difference. Have Gemini read the methods as a reviewer. Check their answers against the records and tell me what needs fixing.
+> Adding a reranker improved the accuracy of our literature search assistant from 82% to 90%.
 
-**Codex** finds a way to reproduce the larger number. Once scores are numeric, Python’s `if score` drops both `0` and `None`. The two remaining values average exactly 0.8500.
+Then you reread the reviewer’s question. **“You also doubled the number of candidate papers from 20 to 40. How do you know which change made the difference?”**
 
-**Gemini** asks a question the code can’t answer. Does zero mean an observed score, or is it a missing-value code?
+A message arrives from the engineer handling Friday’s release. **“We sent both versions 100 questions. Why did the new one return only 80 answers?”**
 
-**Claude** checks the scoring rule for this example. Only blanks count as missing, so zero stays in the denominator. Three valid scores give **0.5667**. The next steps are to inspect the table’s filter, document the missing-value rule and add a regression test for zero.
+You have the budget for two more experiments. You open Claude Code in Cage, paste both questions alongside the evaluation summary and scoring snippet, and ask for help.
 
-[Run the example locally](#try-the-offline-example)
+> Can we keep that sentence? Should we merge tomorrow? Get an independent review of the scoring logic and a design for the two most informative controls. Give me a plan first.
 
-## Three assistants in one conversation
+**Claude splits the work.** Codex gets the filter from the scoring script. Gemini gets the experiment settings and the remaining budget. Agent Cast sends the briefs to the two clients on your Mac so both can start at once.
+
+**Codex finds the missing 20 questions.** They all timed out. The script drops them before dividing 72 correct answers by 80 responses. That gives 90%. But how often does someone get a correct answer within 30 seconds? On the same 100 questions, the old version managed 82. The new one managed 72.
+
+**Gemini suggests changing one thing at a time.** Add reranking to the original pool of 20 papers. Then try 40 papers without reranking. Together with the original runs, that covers all four combinations.
+
+Both replies arrive in the original chat. Claude proposes using the same questions, corpus and 30-second deadline for all four conditions. You approve the plan and [hand the project to Codex](#hand-off-a-project). It fixes the scorer, adds a regression test for timeouts and runs both controls.
+
+Claude takes the project back, checks the logs and plots the effect of switching on reranking. The two lines slope in opposite directions.
+
+| Correct within 30 seconds (out of 100) | Without reranking | With reranking |
+|---|---:|---:|
+| 20 papers | 82 (original) | **86** (new control) |
+| 40 papers | 80 (new control) | 72 (release candidate) |
+
+On Friday morning, you delete your favorite sentence. Gemini drafts the response to the reviewer. Claude checks the wording against the figure. **On this set of questions, reranking produced four more correct answers with 20 candidates and eight fewer with 40.**
+
+Your reply to the engineer is shorter.
+
+> Hold the merge. Let’s find out where we’re losing time, then try 20 papers with reranking on a fresh set of questions.
+
+[Adapt the prompts for each stage to your project](docs/RESEARCH.en.md#revising-a-paper)
+
+## How the three assistants work together
 
 <picture>
   <source media="(max-width: 670px)" srcset="docs/workflow-mobile.en.svg">
   <img src="docs/workflow.en.svg" width="1060" alt="Claude plans and verifies inside Cage. Agent Cast sends a brief to Codex or Gemini on the Mac and returns replies to the original conversation. Stop editing before the next assistant takes over the same folder.">
 </picture>
 
-This macOS workflow is for researchers and developers who use Claude through Cage in mainland China and elsewhere. Claude runs inside Cage. Codex and Gemini (via Antigravity) run on the Mac.
+- **For a second opinion, stay in the chat.** A consultation sends a short text brief without granting access to your project folder. Claude can handle a caption edit alone. For specific help, try “Ask only Codex for a counterexample” or “Have Gemini propose an alternative design.”
+- **For hands-on work, hand off the project.** One assistant at a time works in the same folder using the saved files and progress notes. Chat history and temporary attachments stay in the original client.
 
-- **Let Claude decide.** Describe the task. Claude can revise a caption alone, ask one assistant for a second opinion or give each assistant a different question.
-- **Assign the work yourself.** Try “Ask only Codex to check edge cases” or “Get an alternative design from Gemini before editing any code.” Change the assignments whenever the task changes.
+## Install on macOS
 
-Agent Cast sends a short brief and returns advice to the current Claude conversation. During a consultation, the other assistants receive only the text you send. When someone else needs to edit files or run experiments, use [Project Handoff](#hand-off-a-project).
+### Set up the clients
 
-### Example paper revision
+1. Install Xcode Command Line Tools. Download and extract the repository to a permanent location outside cloud storage. In Terminal, change to the folder containing `configure.py`.
+2. Install and start [Cage](https://claude-cage.com/). Wait for the isolation checks to pass, then sign in to Claude Code inside Cage.
+3. On the Mac, install and sign in to [Codex CLI](https://developers.openai.com/codex/cli/) and [Antigravity CLI](https://antigravity.google/docs/cli/overview) for Gemini. Make sure Terminal can find `codex` and `agy`.
 
-A reviewer asks whether a handful of random seeds explain the improvement and whether the gain justifies longer training. Here’s how the team could tackle both questions.
+### Connect the native plugin
 
-| Stage | Who does what | What to keep |
-|---|---|---|
-| Design | Claude inventories existing runs. Gemini proposes an independent control. | The missing pairs worth completing within a budget of ten more runs |
-| Experiment | Codex takes over the project and checks data splits, duplicates and failures. | Seed, metric, time and log path for each run |
-| Figures and response | Claude plots performance differences and training time by seed. Gemini drafts the reply. | A response Claude has checked against the results, with unsupported claims flagged |
+Review the [permissions](native/agent-cast/plugin.json) and [source](native/agent-cast/server.py). For a first installation, run these commands from the repository root.
 
-[See the full revision example and prompts](docs/RESEARCH.en.md#revising-a-paper)
+```sh
+/usr/bin/python3 -I -B configure.py
+/usr/bin/python3 -I -B configure.py --install-plugin
+```
+
+Open **Plugins** in Cage, reload the plugins and check that Agent Cast is enabled. Start a new Claude Code chat or reconnect `computer` via `/mcp`. Once you see `agent_cast`, you can [send your first request](docs/RESEARCH.en.md#plan-the-comparison).
+
+Claude stays inside Cage. The Codex and Gemini clients use your Mac’s network and their own accounts. Include only material you can share with the providers receiving the brief.
+
+[Installation and upgrades](docs/GUIDE.en.md#updates-and-maintenance) · [Optional Always allow mode](docs/GUIDE.en.md#plugin-permissions) · [Managing usage](docs/GUIDE.en.md#requesting-help)
 
 ## Hand off a project
 
-Back at Table 2, you have a lead. A glance at Cast Meter in the menu bar tells you Claude has **6%** left in the five-hour window. You can hand the project to Codex to check the actual script.
+Install **Cast Meter** to check quota, switch who runs an experiment or keep working when Claude reaches a limit. Run these commands from the repository root and leave the app there.
+
+```sh
+./meter/build.sh
+open "./Cast Meter.app"
+```
+
+Click **Quota** in the menu bar to check usage. Right-click to open **Project Handoff**. The screenshots use fictional data. Click either to enlarge it.
 
 <p align="center">
   <a href="docs/images/quota-en.png"><img src="docs/images/quota-en.png" width="334" alt="Cast Meter showing five-hour and seven-day quota remaining, reset times and recent usage for the three assistants"></a>
   <a href="docs/images/handoff-en.png"><img src="docs/images/handoff-en.png" width="438" alt="Project Handoff showing progress and the next step for ScoreCheck, ready to pass from Claude to Codex"></a>
 </p>
 
-*Click either screenshot to enlarge it. The project, quota, timestamps and usage figures are fictional.*
+1. **Choose a project.** Select an existing project or click **New project**. Claude is the default lead. You can also start with Codex or Gemini. Put shared files in the project folder. For Claude, register only that folder with Cage.
+2. **Stop the current task.** Save the files and confirm that edits have stopped. Click **End desktop handoff** or exit the managed terminal. If quota ran out unexpectedly, refresh to see recent file changes.
+3. **Continue in the next client.** Choose an assistant, click **Copy handoff**, then **Hand to…**. Verify the folder before pasting and sending the prompt.
 
-The next assistant opens the same files and reads the saved progress. Chat history and temporary attachments stay in the original client. Only one assistant should edit at a time.
-
-1. **Choose the project.** Right-click **Quota** in the menu bar. Choose a project or click **New project**. Claude is the default lead. You can also start with Codex or Gemini. Put shared files in the project folder. For Claude, register only that folder with Cage.
-2. **Stop the current task.** Save the files and confirm that edits have stopped. Click **End desktop handoff** or exit the managed terminal. If quota ran out, refresh and review recent changes. A changed file tells you what to check, but cannot establish that tests passed.
-3. **Continue in the next client.** Choose an assistant, click **Copy handoff**, then **Hand to…**. Verify the folder before pasting and sending the prompt. The tool reads `PROGRESS.md` and `WRITER.md` without an extra model call for a summary.
-
-## Install on macOS
-
-Set up Xcode Command Line Tools, [Cage](https://claude-cage.com/), [Codex CLI](https://developers.openai.com/codex/cli/) and [Antigravity CLI](https://antigravity.google/docs/cli/overview). Sign in to Claude only inside Cage. Codex and Gemini use their own clients and accounts on the Mac.
-
-Keep the repository outside cloud storage. Run these commands from the repository root and leave the app there.
-
-```sh
-/usr/bin/python3 -I -B configure.py
-./meter/build.sh
-open "./Cast Meter.app"
-```
-
-### Connect the native plugin
-
-To ask for help from a Claude conversation, review the [server](native/agent-cast/server.py) and [permissions](native/agent-cast/plugin.json), then install the plugin.
-
-```sh
-/usr/bin/python3 -I -B configure.py --install-plugin
-```
-
-Enable Agent Cast in Cage and optionally select [Always allow](docs/GUIDE.en.md#plugin-permissions) for routine consultations and result retrieval. Start a new Claude Code conversation or reconnect `computer` and look for `agent_cast`. Only Claude inside Cage can dispatch work through this plugin. [Usage and permissions](docs/GUIDE.en.md#requesting-help)
-
-### Cast Meter settings
-
-Cast Meter follows the macOS language preference at launch. It supports Simplified Chinese and English. To open it at login, run `/usr/bin/python3 -I -B configure.py --login-item`. Claude quota checks require an empty, registered default Cage workspace at `~/.claude-cage-downloads`.
-
-### Manual handoff
-
-You can start with Codex or Gemini. Without the panel, write the verified progress, next step and relevant paths in `PROGRESS.md`. Stop editing before opening the same folder with the next assistant.
-
-## Try the offline example
-
-Run these commands with Python 3.9 or later. No model sign-in is required.
-
-```sh
-/usr/bin/python3 -I -B examples/research/analyze.py
-/usr/bin/python3 -I -B tests/run.py
-```
-
-The first command runs the [sample script](examples/research/analyze.py). It skips empty strings before converting scores to numbers, so the string `0` survives. One of the four records is blank. Keeping 0.80, 0.90 and 0 gives a mean of **0.5667**. The second command runs the offline tests. [Expected result](examples/research/expected.json) · [Verification scope](docs/GUIDE.en.md#verification-scope)
+Cast Meter follows your macOS language preference and supports Simplified Chinese and English. [Quota and launch at login](docs/GUIDE.en.md#check-quota) · [Desktop handoff](docs/GUIDE.en.md#desktop-handoff-and-files) · [When quota runs out](docs/GUIDE.en.md#when-quota-runs-out)
 
 ## Credits and license
 
