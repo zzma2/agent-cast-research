@@ -2,7 +2,7 @@
 
 [简体中文](README.md) · **English**　|　[Install](#install-on-macos) · [Project handoff](#hand-off-a-project) · [User guide](docs/GUIDE.en.md) · [Research guide](docs/RESEARCH.en.md)
 
-**Coordinate work from Claude Code inside Cage. Ask Codex on your Mac to review code and Gemini to propose a design. Both replies come back to the same conversation.**
+**Give Claude Code inside Cage one task. Codex on your Mac can revise the code while Gemini updates the docs. Claude reviews both changes in the same chat and applies them to your project when requested.**
 
 This macOS workflow is for researchers and developers in mainland China and elsewhere who use Claude through [Cage](https://claude-cage.com/). **Agent Cast** lets Claude delegate as needed or follow your assignments. **Cast Meter** shows quota in the menu bar and lets another assistant pick up the same project.
 
@@ -15,7 +15,7 @@ These starting points draw on [Khazix’s collaboration guide](https://x.com/Kha
 | Assistant | Strengths | What to ask for |
 |---|---|---|
 | **Claude Code** inside Cage | Keeping track of the goal, breaking down problems and weighing evidence | Synthesize papers or requirements, plan experiments, coordinate reviews, verify results and design figures |
-| **Codex** on the Mac | Implementation, debugging and spotting edge cases | Audit a scoring function or find a counterexample. After a handoff, edit the code, add tests or run experiments |
+| **Codex** on the Mac | Implementation, debugging and spotting edge cases | Audit a scoring function, fix code and add tests in a copy. Run experiments directly after a handoff |
 | **Gemini** on the Mac via Antigravity | Independent design and writing | Propose controls, compare architectures, draft a paper section, a reviewer response or product documentation |
 
 ### Ask in the Claude conversation
@@ -28,16 +28,16 @@ These starting points draw on [Khazix’s collaboration guide](https://x.com/Kha
 
 > Our client retries every timed-out request. Ask Codex when that could make a job run twice. Have Gemini independently design a way to prevent duplicate submissions. Compare their recommendations and list the tests we need before release. Leave the code unchanged for now.
 
-**Ask Claude to apply the result.** Once Claude has the project open inside Cage with write access, continue in the same chat.
+**Put the plan into practice.** With a single project folder registered in Cage and open for Claude to edit, continue in the same chat.
 
-> Ask Codex to write a standalone regression test for duplicate submissions. Check whether it reproduces the problem, adapt it to this project and run the relevant tests. Tell me which files changed and what remains unverified.
+> Use independent copies for the design we chose. Have Codex fix retries and add a regression test while Gemini updates the retry section in the API docs. Send each only the files they need. Check that both changes agree, verify them inside Cage and then apply them. Tell me which tests passed and what remains untested.
 
 <picture>
   <source media="(max-width: 670px)" srcset="docs/workflow-mobile.en.svg">
   <img src="docs/workflow.en.svg" width="1060" alt="Claude plans and verifies inside Cage. Agent Cast sends a brief to Codex or Gemini on the Mac and returns replies to the original conversation. Stop editing before the next assistant takes over the same folder.">
 </picture>
 
-**Stay in the chat while Claude edits.** A consultation sends only the necessary text. Gemini can draft prose and Codex can suggest changes to a snippet. If you explicitly request a small implementation, Codex can also create source files in a separate empty folder and return their contents to Claude. Ask Claude to review the result and create or update files in your project.
+**Keep everyday work in Claude.** A consultation sends a short brief. For edits, Claude can choose independent copies. Each assistant receives only the contents of its assigned files. The plugin applies edits to separate temporary copies and returns diffs to Claude. To review first, say “Show me the diffs and leave the originals unchanged.”
 
 **Use [Project Handoff](#hand-off-a-project) to change who works directly in the folder.** For instance, Codex can open the repository, edit the code and run experiments, or Gemini can take over writing when Claude runs out of quota. Any of the three can lead a project. Only Claude inside Cage can dispatch work through the native chat plugin.
 
@@ -99,6 +99,16 @@ Send this in **Claude Code inside Cage**. You can do this without a shared proje
 
 Check the recipient and summary in Cage, then approve this request. **Look for a successful `agent_cast` call and a suggestion from Codex in the original chat.** If Claude answers on its own, check the tool connection. For `pending`, see the collection step below. To check Gemini separately, substitute Gemini for Codex in the prompt.
 
+### Your first edit in a copy
+
+1. Open a project bound to a single folder in Cage, or create one in [Cast Meter](#hand-off-a-project) with Claude as lead. For managed projects, Claude must be the current writer. For cross-Mac projects, open a Claude handoff session on this Mac first.
+2. Pick a small file you can share with the provider, such as an existing `draft.md`. Ask Claude Code “Have Gemini shorten the opening paragraph of draft.md in a copy. Keep the facts intact and show me the diff first.” Substitute your filename.
+3. Check the project, recipients and file list in the approval prompt. Claude computes the checksums. Each selected file goes to its assigned provider **in full**. After reviewing, say “Apply this revision to the original.” You can also specify acceptance criteria upfront.
+
+Each request supports up to six UTF-8 text files and 24,000 bytes of existing content in total. Assign separate files to each recipient, including at least one existing file per assistant. The Mac plugin never runs returned code. Ask Claude to review and run tests inside Cage before accepting a change. [Limits and troubleshooting](docs/GUIDE.en.md#independent-project-copies)
+
+Upgrading from a previous version? Update the checkout in place and run `/usr/bin/python3 -I -B configure.py --upgrade-plugin`. In Cage, reload plugins. Under **Agent Cast → Tools**, confirm the `agent_cast` description mentions `copy`, then open a fresh Claude Code session. If an older project still requires text briefs only, check the [project upgrade instructions](docs/GUIDE.en.md#updates-and-maintenance).
+
 ### Common tasks
 
 | Goal | How to do it |
@@ -106,7 +116,7 @@ Check the recipient and summary in Cage, then approve this request. **Look for a
 | Avoid duplicate calls | Send only the necessary context. Each plugin process skips identical successful consultations per recipient for three minutes. Explicitly request a fresh calculation to repeat one |
 | Collect a slow reply | If you see `pending`, ask Claude to collect the result in the same chat. `agent_cast_result` uses a single-use code valid for 15 minutes in the same plugin process. It makes no new call to Codex or Gemini |
 | Get a deeper review or a small implementation | Ask for a deep review or say “Use Codex in work mode to create a new source file.” Codex writes to a fresh folder for you to inspect |
-| Reduce prompts | Cage asks each time by default. Select **Plugins → Agent Cast → Permissions → Always allow** to skip prompts for routine consultations and retrieval. File generation, deep review and forced recalculation still require confirmation. [Permissions and limits](docs/GUIDE.en.md#plugin-permissions) |
+| Reduce prompts | Cage asks each time by default. Select **Plugins → Agent Cast → Permissions → Always allow** to skip prompts for routine consultations and retrieval. Copy requests, file generation, deep review and forced recalculation still require confirmation. [Permissions and limits](docs/GUIDE.en.md#plugin-permissions) |
 | Start a separate round with all three | Unlock Cage and double-click `Agent Cast.command` and enter a task. The launcher always asks both assistants. Claude plans and reviews the work. Look for `RESULT.md` in the run folder under `runs/`. [Launcher options](docs/GUIDE.en.md#standalone-mac-launcher) |
 
 **The standalone launcher and Claude quota checks** require an empty, registered default Cage workspace at `~/.claude-cage-downloads`. If either fails, check the default folder in Cage and move any downloads you want to keep to a safe location. Consultations in a Claude chat work without this empty folder.

@@ -81,7 +81,7 @@ def plan(task, work):
     return {**{k: checked(v, 1500 if k=="initial" else 850) for k,v in obj.items()}, "model":start["model"]}
 
 
-def worker(run, who, question, assignment, work, deep=False):
+def worker(run, who, question, assignment, work, deep=False, *, copy_input=None):
     if who not in WORKERS:
         raise ValueError("未知成员。")
     write = work and who == "codex"
@@ -99,6 +99,12 @@ def worker(run, who, question, assignment, work, deep=False):
                  + ("" if deep else "默认约200字，用户有明确要求时以要求为准。"))
     brief = (rules + "末尾写入回执 "+ticket+"。\n"
              + json.dumps({"需求":question, "分工":assignment},ensure_ascii=False))
+    if copy_input is not None:
+        policy, files = copy_input
+        brief = (policy+"\n回执 "+ticket+"。仅输出 JSON。\n"
+                 + json.dumps({"任务":question,"分工":assignment,"文件":files},ensure_ascii=False))
+        if work or deep or len(brief.encode()) > 80000:
+            raise ValueError("副本请求超限。")
     request = run/(who+".task")
     request.write_text(brief, encoding="utf-8")
     env = dict(os.environ, AGENT_CAST_CONFIG=str(CONFIG), AGENT_CAST_TIMEOUT="8",

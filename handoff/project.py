@@ -57,6 +57,14 @@ PREVIOUS_RULES=RULES.replace('按已授权范围使用 Agent Cast','通过 Agent
 PREVIOUS_TEMPLATES={**TEMPLATES,'AGENTS.md':PREVIOUS_RULES,
     'CLAUDE.md':TEMPLATES['CLAUDE.md'].replace('默认逐次确认，始终允许仅免普通咨询和领取','逐次确认')}
 
+V13_TEMPLATES = dict(TEMPLATES)
+TEMPLATES["CLAUDE.md"] = """@AGENTS.md
+
+你是隔离环境中的 Claude，主持、核验并写回。按用户指定范围办，不把一次安排当惯例。用户要求独立完成时不派活。未指定就优先自己做，确有收益再调用 agent_cast。默认逐次确认，始终允许仅免普通咨询和领取。
+codex 适合代码和实验验证，gemini 适合方案和写作。ask 只发必要摘要。要委托修改已有代码或文稿时才用 copy。只选获准外发的必要文本，避开原始数据、保密内容和凭据。主写时在项目根目录用 sha256sum -- 相对文件名，按工具说明填写清单，无需用户操作。两家必要且任务独立时用 both，分开文件和要求。只接收待审差异，先核对原件未变，再在隔离环境的临时副本验证，按用户要求写回。不得在主机执行代码。报告改动、失败和未验证项。
+仅明确要求才用 work 新建独立源码、deep 深度分析、fresh 重算。复用已有结果，拒绝或失败不重试、不绕行。只有换人直接操作原项目才需要手动接手。
+"""
+
 def verify_name(name):
     if not isinstance(name,str) or not re.fullmatch(r'[a-zA-Z0-9\u4e00-\u9fff][a-zA-Z0-9\u4e00-\u9fff _-]{0,39}',name) or name.strip()!=name:
         raise Stop('项目名限中文、字母、数字、空格、下划线和短横线，不能是路径。')
@@ -264,7 +272,7 @@ def scan(folder,d,inventory=None):
 def check(folder,d,inventory=None):
     scan(folder,d,inventory)
     custom=cloud() and d.get('existing_rules')
-    choices=[TEMPLATES,PREVIOUS_TEMPLATES]
+    choices=[TEMPLATES,V13_TEMPLATES,PREVIOUS_TEMPLATES]
     for file in ['AGENTS.md','CLAUDE.md','GEMINI.md']:
         if custom:
             if file=='AGENTS.md':
@@ -348,7 +356,7 @@ def upgrade_rules(name):
         for filename,digest in hashes.items():
             text=readfile(folder,filename)
             if text==TEMPLATES[filename]:continue
-            if text!=PREVIOUS_TEMPLATES[filename] and hashlib.sha256(text.encode()).hexdigest() not in digest:
+            if text not in (PREVIOUS_TEMPLATES[filename], V13_TEMPLATES[filename]) and hashlib.sha256(text.encode()).hexdigest() not in digest:
                 raise Stop('现有规则有自定义修改，未升级。')
             old[filename]=text
         changed=[]

@@ -27,7 +27,7 @@ A reviewer may question the design, implementation and wording in the same comme
 Add a request in the same conversation when you need it.
 
 - **Study design**　Ask Gemini to review a brief description of the question and existing controls. Which alternative explanation remains? Recommend one change that would best distinguish the explanations.
-- **Implementation**　Ask Codex to compare the method description with relevant pseudocode. Identify discrepancies that could affect the conclusion and suggest a test to expose them. Claude can test the suggestion in the current project. Use Project Handoff if you need Codex itself to inspect the repository, edit the code and run tests.
+- **Implementation**　Ask Codex to compare the method description with relevant pseudocode. Identify discrepancies that could affect the conclusion and suggest a test to expose them. For edits, ask Codex to revise a function and add tests in an [independent copy](GUIDE.en.md#independent-project-copies) while Gemini revises the methods section in another copy. Claude can compare the code with the text and verify changes inside Cage before applying them. Use Project Handoff when Codex needs to take over the repository and run experiments directly.
 - **Submission**　Ask Claude to check the saved results against the text and captions and map each response to the change in the manuscript. If Gemini polishes the prose, preserve every qualification. Keep unfinished experiments on the to-do list.
 
 The current assistant can handle wording changes alone. Share just the excerpt needed for a second opinion and reuse findings you already have.

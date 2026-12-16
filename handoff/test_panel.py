@@ -12,6 +12,8 @@ class PanelTests(unittest.TestCase):
         self.addCleanup(self.ctx.close)
         self.root=Path(self.ctx.enter_context(tempfile.TemporaryDirectory())).resolve()
         self.ctx.enter_context(patch.multiple(p,BASE=self.root/'projects',STATE=self.root/'state',PROFILE=self.root))
+        # Exercise executable checks without requiring a signed-in user's CLI installation.
+        self.ctx.enter_context(patch.object(p,"CODEX",Path(sys.executable)))
         self.ctx.enter_context(contextlib.redirect_stdout(io.StringIO()))
         self.active=self.ctx.enter_context(patch.object(p,'active',return_value=False))
         self.name='试验 1'

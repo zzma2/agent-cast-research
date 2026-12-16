@@ -2,7 +2,7 @@
 
 [简体中文](GUIDE.md) · **English** · [Home](../README.en.md)
 
-For advice, start in Claude Code inside Cage. Agent Cast sends a task brief to Codex or Gemini (Antigravity) on your Mac and brings the reply back. Claude can check the reply and save a draft or edit code in the current project. Use Project Handoff when another assistant needs to work directly in the folder.
+For advice, start in Claude Code inside Cage. Agent Cast sends a brief or selected files to Codex or Gemini (Antigravity) on your Mac and brings the reply back. Claude can check the reply and save a draft or edit code in the current project. Use Project Handoff when another assistant needs to work directly in the folder.
 
 [Install on macOS](../README.en.md#install-on-macos) · [Connect the native plugin](../README.en.md#connect-the-native-plugin) · [Project handoff](#project-handoff) · [Quota interruptions](#when-quota-runs-out)
 
@@ -13,12 +13,12 @@ Run commands from the repository root. Cast Meter follows macOS language prefere
 ```mermaid
 flowchart LR
     U[Researcher or developer] --> C[Claude in Cage]
-    C -->|Task brief| A[Agent Cast]
-    A -->|Implementation review| X[Codex on Mac]
-    A -->|Independent design| G[Gemini on Mac]
+    C -->|Brief or file list| A[Agent Cast]
+    A -->|Code or tests| X[Codex on Mac]
+    A -->|Design or writing| G[Gemini on Mac]
     X -->|Reply| A
     G -->|Reply| A
-    A -->|Same conversation| C
+    A -->|Advice or diffs| C
     U --> H[Project Handoff]
     H --> P[One shared folder and one writer]
     P --> D[Progress, file changes and verification]
@@ -39,10 +39,10 @@ Tell Claude who should do what, or leave the choice open. A one-off assignment a
 
 **Control cost and retries**
 
-- Ordinary replies target roughly 200 Chinese characters unless your format or completeness requirements take priority. Routine Gemini consultations use `gemini-4-neon-medium`. Deep review and work-mode advice use `gemini-4-neon-high`. Codex follows CLI defaults for advice and uses high reasoning for code or explicit deep review. Ask for deep analysis to request `deep=true`. Independently opened clients use their own model settings.
-- Each plugin process checks for successful consultations within the past three minutes per assistant, matching the question, assignment and depth. It retains fingerprints for duplicate checks and does not replay answers into other chats. If only one assistant succeeded, a repeated request skips that assistant. There is no automatic retry. Explicit recalculation can use `fresh=true`. Code-writing requests bypass deduplication. Restarting clears the check history.
+- Ordinary replies target roughly 200 Chinese characters unless your format or completeness requirements take priority. Routine Gemini consultations use `gemini-4-neon-medium`. Deep review and work-mode advice use `gemini-4-neon-high`. Codex follows CLI defaults for advice and uses high reasoning for `work` or explicit deep review. `copy` uses ordinary consultation settings and excludes `deep` and `fresh`. Ask for deep analysis to request `deep=true`. Independently opened clients use their own model settings.
+- Each plugin process checks for successful consultations within the past three minutes per assistant, matching the question, assignment and depth. It retains fingerprints for duplicate checks and does not replay answers into other chats. If only one assistant succeeded, a repeated request skips that assistant. There is no automatic retry. Explicit recalculation can use `fresh=true`. `work` bypasses deduplication. Copy requests are checked separately using file digests. Restarting clears the check history.
 - The plugin verifies Cage readiness, isolation checks and plugin permissions. See [Plugin permissions](#plugin-permissions).
-- A slow request can return a temporary `pending` code. Ask Claude in the same chat to collect it with `agent_cast_result`. This retrieves the answer without a new model request. The code allows one successful retrieval within 15 minutes in that process. Wait if still pending. Reloading invalidates the code. If the client times out without a code, inspect the local `runs/chat-…/returned.json` before resending. Keep the run folder private.
+- A slow request can return a temporary `pending` code. Ask Claude in the same chat to collect it with `agent_cast_result`. This retrieves the answer without a new model request. The code allows one successful retrieval within 15 minutes in that process. Wait if still pending. Reloading invalidates the code. If `ask` or `work` times out without a code, inspect the local `runs/chat-…/returned.json` before resending. Keep the run folder private.
 - A late approval can still start work after a client timeout. Check whether the task ran before approving or repeating it. [Claude Code MCP timeouts](https://code.claude.com/docs/en/env-vars) depend on the connection. The installer leaves global settings untouched.
 
 See [Khazix’s guide](https://web3.coffee/vault/3), [Agent Cast](https://github.com/KKKKhazix/khazix-skills/tree/main/agent-cast) and the [source notes](../NOTICE.en.md).
@@ -67,13 +67,24 @@ The Claude Code tool is `mcp__computer__agent_cast`. Where available, type `/mcp
 
 Review the recipient, text and mode. `codex` or `gemini` targets one assistant. `both` uses one request for two. Use `ask` for advice and `work` only when explicitly requesting new source code. Limit the main task to 1,000 characters, each brief to 240 characters and all arguments together to 3,800 bytes. Omit chat history, machine details, URLs, credentials and private paths. Screening can miss sensitive material.
 
-Claude coordinates and reviews in the same conversation. Each local `runs/chat-…/` stores requests, answers, logs and `returned.json`. Separate `codex/` and `antigravity/` directories keep consultations away from project files. In work mode, only Codex can generate source in its new directory. Inspect it before applying anything. There is no automatic merge.
+Claude coordinates and reviews in the same conversation. For `ask` and `work`, each local `runs/chat-…/` stores requests, answers, logs and `returned.json`. Separate `codex/` and `antigravity/` directories keep consultations away from project files. In work mode, only Codex can generate source in its new directory. Inspect it before applying anything. There is no automatic merge.
 
 The plugin requests local command, file and network permissions to run fixed clients. Its tool interface offers no general shell, arbitrary directory, desktop control, SSH or new listening port. Disable or uninstall it in Cage to stop use. Moving the checkout can break its local path binding.
 
 [Verification scope](#verification-scope) · [Server](../native/agent-cast/server.py) · [Cage plugins](https://claude-cage.com/docs/plugins/)
 
 For literature searches, use a search-capable client and request checkable sources. The consultation path may lack network access. The Codex terminal launched by this tool disables web search. Keep Claude’s browsing inside Cage.
+
+## Independent project copies
+
+In Claude Code inside Cage, say “Ask Codex to fix the function in a copy and Gemini to update the instructions in a separate copy. Review both before applying them.” You can pick just one or let Claude decide. Use `ask` for advice and `work` for new standalone code. Copy requests are available in the native conversation plugin.
+
+1. **Confirm the scope.** Open a single-folder project registered in Cage. Its folder name must be unique among registered projects. For managed projects Claude must be the writer in `WRITER.md`. For synced projects start a Claude session through Project Handoff on this Mac. If needed, tell Claude the folder name. Keep the host path private.
+2. **Assign files.** Claude runs `sha256sum -- relative-filename` from the project root and places each output line into `codex_files` or `gemini_files`. New files use `new`, two spaces and the relative filename. Claude sets `mode=copy` and `project` for you. If it cannot calculate checksums or reach the tool, check the available permissions first.
+3. **Review the prompt.** Each recipient needs at least one existing file. The lists must be disjoint. Both get the task, each gets its own brief and the full contents of its assigned files. Select only essential code or writing, up to six files and 24,000 bytes total. Common UTF-8 source files, Markdown, plain text and LaTeX are supported. See the [extension list](../project_copy.py). Avoid hidden paths, links, credentials, handoff files, raw data tables and binary attachments.
+4. **Review the result.** Each assistant proposes literal replacements. The plugin checks for unique matches and overlapping changes, applies edits to private temporary copies and returns diffs up to 12,000 bytes per assistant. Claude rechecks originals, reviews the diff and runs authorized tests in a temporary copy inside Cage before applying approved edits. The Mac plugin runs no returned code and performs no automatic merge. If just one assistant succeeds, review only its changes.
+
+If checksums, directory identity, permission or sync checks fail, verify the source version first. Do not resubmit automatically. Successful requests with the same recipient, task, brief, project and file digests are skipped for three minutes. Collecting a pending result rechecks the source. The plugin cleans temporary copies after the task and keeps only local session IDs for metering. External clients and providers may retain history.
 
 ## Check quota
 
@@ -154,7 +165,7 @@ Cage asks before each call by default. To reduce interruptions, open **Plugins �
 |---|---|
 | Ordinary `ask` | Send the brief to the selected assistant or assistants after checks pass |
 | `agent_cast_result` | Retrieve a result once with a valid code, without another model call |
-| Generate source files with `work`, use `deep=true` or recalculate with `fresh=true` | A separate Mac prompt must be accepted. Cancellation, no response within 90 seconds or a missing dialog stops dispatch |
+| Edit copies with `copy`, generate source files with `work`, use `deep=true` or recalculate with `fresh=true` | A separate Mac prompt must be accepted. Cancellation, no response within 90 seconds or a missing dialog stops dispatch |
 | Change the project writer | You still hand off manually |
 
 Each plugin process allows up to six automatic consultations in any three minutes. Two recipients count as two. Failed attempts count, skipped duplicates do not. Excess requests stop without queuing or automatic retries. Reloading clears counts and pending results.
