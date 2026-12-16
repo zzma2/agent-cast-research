@@ -1,0 +1,14 @@
+{
+  "name": "agent-cast",
+  "displayName": "Agent Cast",
+  "version": "1.1.0",
+  "description": "按次批准后，把脱敏任务交给 Codex 或 Gemini，可让 Codex 在新目录生成源码。返回结果供当前对话核验。",
+  "engines": {"cage": ">=0.2.0"},
+  "kind": "host",
+  "platforms": ["darwin"],
+  "permissions": ["files", "commands", "network"],
+  "categories": ["developer", "productivity"],
+  "contributes": {
+    "mcpServers": [{"id":"cast","command":["python3","-I","-B","server.py"]}]
+  }
+}

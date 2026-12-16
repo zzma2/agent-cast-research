@@ -1,0 +1,3 @@
+{
+ "zh-CN": {"displayName":"Agent Cast · 三模型协作","description":"让 Codex 和 Gemini 独立作答或协作编程，结果返回当前对话。任务通过本机登录的两家服务发送，代码只写入新建目录。"}
+}

@@ -1,0 +1,5 @@
+id,group,score
+A,control,0.80
+B,treated,
+C,treated,0.90
+D,control,0
