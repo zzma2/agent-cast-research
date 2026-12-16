@@ -126,11 +126,6 @@ def inspect(name):
 
 def dispatch(req):
     action=req['action']
-    if action=='options':
-        return p.flow.catalog()
-    if action=='compose':
-        if set(req)-{'action','mode','who','scope'}:raise p.Stop('请使用新版任务分工面板。')
-        return dict(prompt=p.flow.compose(req['mode'],req['who'],req.get('scope','once')))
     p.directories()
     name=req.get('name','')
     if action=='literature':

@@ -3,7 +3,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 sys.path.insert(0,str(Path(__file__).resolve().parent))
-import flow, literature as lit, panel, project as p
+import literature as lit, panel, project as p
 
 class FlowTests(unittest.TestCase):
     def setUp(self):
@@ -18,47 +18,32 @@ class FlowTests(unittest.TestCase):
             self.f=p.init('Sample')
         self.d=p.load('Sample')[1]
 
-    def test_routes(self):
-        with patch.object(p,'directories',side_effect=AssertionError()),patch.object(p,'call',side_effect=AssertionError()),patch.object(lit,'fetch',side_effect=AssertionError()):
-            menu=panel.dispatch({'action':'options'})
-            self.assertEqual(set(menu),{'modes','chatModes'})
-            self.assertEqual(menu['modes'][0],'沿用对话设置')
-            for mode in menu['modes']:
-                out=panel.dispatch(dict(action='compose',mode=mode,who='claude'))['prompt']
-                self.assertLess(len(out),100)
-                self.assertIn(flow.MODES[mode],out)
-                self.assertNotIn('科研',out)
-                if mode!='只用当前助手':self.assertIn('逐次确认',out)
+    def test_no_task_picker(self):
+        with patch.object(p,'call',side_effect=AssertionError()),patch.object(lit,'fetch',side_effect=AssertionError()):
+            for action in ('options','compose'):
+                with self.assertRaises(p.Stop):panel.dispatch(dict(action=action))
 
-    def test_no_presets_or_task_text_sent_to_bridge(self):
-        for key in ('topic','stage','tasks'):
-            with self.assertRaises(p.Stop):
-                panel.dispatch(dict(action='compose',mode='自动按需',who='claude',**{key:'example'}))
-        for name in ('AGENTS.md','CLAUDE.md','科研路线.md'):
+    def test_no_project_presets(self):
+        self.assertFalse((self.f/'科研路线.md').exists())
+        for name in ('AGENTS.md','CLAUDE.md','GEMINI.md'):
             rules=(self.f/name).read_text()
-            for legacy in ('只做当前阶段','研究视角','Healthcare','医疗 AI','World Model'):
-                self.assertNotIn(legacy,rules)
-        self.assertEqual(set(flow.CHECKLISTS),set(flow.OUTPUTS))
+            for preset in ('科研路线','当前阶段','研究视角','Healthcare','World Model','对话模式'):
+                self.assertNotIn(preset,rules)
         self.assertIn('保留未完事项',p.RULES)
-        self.assertIn('不继承上次的单项指派',p.TEMPLATES['CLAUDE.md'])
 
-    def test_scopes(self):
-        self.assertEqual(set(flow.CHAT_MODES),{'手动点名','自动按需'})
-        for mode in flow.MODES:
-            self.assertIn('仅本次',flow.compose(mode,'claude'))
-            if mode in flow.CHAT_MODES:
-                self.assertIn('本对话后续',flow.compose(mode,'claude','chat'))
-            else:
-                with self.assertRaises(ValueError):flow.compose(mode,'claude','chat')
-        with self.assertRaises(ValueError):flow.compose('自动按需','claude','project')
+    def test_direct_instructions(self):
+        rules=p.TEMPLATES['CLAUDE.md']
+        for text in ('用户指定','不把一次安排当惯例','独立完成时不派活','优先自己做','逐次确认'):
+            self.assertIn(text,rules)
 
-    def test_no_delegate_or_unknown(self):
-        for member in ('codex','gemini'):
-            self.assertIn('不转派',flow.compose('只用当前助手',member))
-            for mode in set(flow.MODES)-{'只用当前助手'}:
-                with self.assertRaises(ValueError):flow.compose(mode,member)
-        with self.assertRaises(ValueError):flow.compose('../custom','claude')
-        with self.assertRaises(ValueError):flow.compose('只用当前助手','other')
+    def test_legacy_guide_is_only_a_document(self):
+        card=self.f/'科研路线.md'
+        card.write_text('custom notes')
+        p.upgrade_rules('Sample')
+        p.check(self.f,self.d)
+        self.assertEqual(card.read_text(),'custom notes')
+        self.assertNotIn(card.name,p.TEMPLATES)
+
 
     def test_multiple_items_survive_handoff(self):
         body='整理文献已完成，待核验引用。\n实验等待结果，邮件已完成。\n'
@@ -72,27 +57,22 @@ class FlowTests(unittest.TestCase):
             self.assertEqual(p.check(self.f,self.d),record)
             self.assertEqual(p.parts(record)[0],body.rstrip())
 
-
     def test_integrity(self):
-        inv={}
-        p.check(self.f,self.d,inv)
-        self.assertNotIn('科研路线.md',inv)
-        self.assertIn('手动',(self.f/'CLAUDE.md').read_text())
-        card=self.f/'科研路线.md'
-        self.assertLess(len(card.read_bytes()),4096)
-        card.write_text('untrusted')
-        with self.assertRaises(p.Stop):p.check(self.f,self.d)
-        with self.assertRaises(p.Stop):p.upgrade_rules('Sample')
-        self.assertEqual(card.read_text(),'untrusted')
+        for name in ('AGENTS.md','CLAUDE.md','GEMINI.md'):
+            card=self.f/name
+            original=card.read_text()
+            card.write_text('untrusted')
+            with self.assertRaises(p.Stop):p.check(self.f,self.d)
+            with self.assertRaises(p.Stop):p.upgrade_rules('Sample')
+            self.assertEqual(card.read_text(),'untrusted')
+            card.write_text(original)
 
-    def test_missing_card(self):
-        card=self.f/'科研路线.md'
-        card.unlink()
-        before=(self.f/'PROGRESS.md').read_bytes()
+    def test_upgrade_does_not_add_presets(self):
+        before={f.name:f.read_bytes() for f in self.f.iterdir()}
         p.upgrade_rules('Sample')
         p.upgrade_rules('Sample')
-        self.assertEqual(card.read_text(),flow.research_guide())
-        self.assertEqual(before,(self.f/'PROGRESS.md').read_bytes())
+        self.assertEqual(before,{f.name:f.read_bytes() for f in self.f.iterdir()})
+
 
     def test_manual_query_only(self):
         with patch.object(lit,'fetch') as net:
