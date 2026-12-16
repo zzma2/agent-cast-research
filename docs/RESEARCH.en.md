@@ -47,7 +47,7 @@ Folder names confer no write protection. Review generated code and reproduce res
 
 ## Revising a paper
 
-In the [retrieval assistant example](../README.en.md#accuracy-is-up-eight-points-would-you-ship-it), the reviewer wants to isolate the effect of reranking. The release team needs to choose a version. Send these prompts one stage at a time. All figures in the example are fictional. Use your logs for real decisions.
+In this example, a reviewer of a paper about a literature search assistant wants to isolate the effect of reranking. The release team needs to choose a version. Send these prompts one stage at a time. All figures in the example are fictional. Use your logs for real decisions.
 
 ### Plan the comparison
 
@@ -73,7 +73,7 @@ Once Codex saves and stops, return the project to Claude.
 
 > Check results/runs.csv against the logs. On the horizontal axis, label the two positions “Without reranking” and “With reranking”. Plot the fraction of all questions answered correctly within 30 seconds on the vertical axis. Draw separate lines for 20 and 40 candidates. Show counts of correct answers, incorrect answers and timeouts for each configuration alongside the plot. Save the plotting script. Flag missing data.
 
-**Check the figure.** For the fictional results on the home page, reranking changes the score by 86 − 82 = +4 percentage points with 20 candidates and 72 − 80 = −8 points with 40 candidates. The direction reverses. Aggregate scores alone cannot show individual response times or locate the bottleneck.
+**Check the figure.** Suppose the two extra runs yield 86 correct answers with 20 candidates and reranking, and 80 with 40 candidates and no reranking. Reranking then changes the score by 86 − 82 = +4 percentage points with 20 candidates and 72 − 80 = −8 points with 40 candidates. The direction reverses. Aggregate scores alone cannot show individual response times or locate the bottleneck.
 
 ### Draft and verify the response
 

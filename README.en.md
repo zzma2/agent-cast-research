@@ -1,61 +1,43 @@
 # Agent Cast Research
 
-[简体中文](README.md) · **English**　|　[Quick start](#install-on-macos) · [User guide](docs/GUIDE.en.md) · [Research examples](docs/RESEARCH.en.md) · [Security](SECURITY.en.md)
+[简体中文](README.md) · **English**　|　[Install](#install-on-macos) · [Project handoff](#hand-off-a-project) · [User guide](docs/GUIDE.en.md) · [Research examples](docs/RESEARCH.en.md)
 
-**Start a conversation with Claude inside Cage. Have Codex review the code and Gemini design the experiment on your Mac. Both replies come back to the same chat.**
+**Coordinate work from Claude Code inside Cage. Ask Codex on your Mac to review code and Gemini to propose a design. Both replies come back to the same conversation.**
 
-Agent Cast Research is a macOS toolkit for researchers and developers in mainland China and elsewhere who use Claude through [Cage](https://claude-cage.com/). Assign the work in Claude Code or let Claude decide when to ask for help. Agent Cast carries the briefs and replies between clients, so you can stop copying context across three windows.
+This macOS workflow is for researchers and developers in mainland China and elsewhere who use Claude through [Cage](https://claude-cage.com/). **Agent Cast** lets Claude delegate as needed or follow your assignments. **Cast Meter** shows quota in the menu bar and lets another assistant pick up the same project.
 
 ![A fox checks experiment notes with a magnifying glass while a kitten reviews code and an owl holds up a chart.](docs/images/collaboration.jpg)
 
-## Accuracy is up eight points. Would you ship it?
+## Who does what
 
-*A fictional story about a paper revision and a release deadline.*
+These starting points draw on [Khazix’s collaboration guide](https://x.com/Khazix0918/status/2124680457623425334). Change the assignments whenever the task changes.
 
-It’s Thursday evening. Your revision is due in 36 hours. Your team has added a step to the literature search assistant that reorders papers by relevance. You’ve just written your favorite sentence in the abstract.
+| Assistant | Strengths | What to ask for |
+|---|---|---|
+| **Claude Code** inside Cage | Keeping track of the goal, breaking down problems and weighing evidence | Synthesize papers or requirements, plan experiments, coordinate reviews, verify results and design figures |
+| **Codex** on the Mac | Implementation, debugging and spotting edge cases | Audit a scoring function or find a counterexample. After a handoff, edit the code, add tests or run experiments |
+| **Gemini** on the Mac via Antigravity | Independent design and writing | Propose controls, compare architectures, draft a paper section, a reviewer response or product documentation |
 
-> Adding a reranker improved the accuracy of our literature search assistant from 82% to 90%.
+### Ask in the Claude conversation
 
-Then you reread the reviewer’s question. **“You also doubled the number of candidate papers from 20 to 40. How do you know which change made the difference?”**
+**Let Claude decide.** Give it the goal and constraints. Claude can work alone, ask one assistant for a second opinion or consult both in parallel on independent questions.
 
-A message arrives from the engineer handling Friday’s release. **“We sent both versions 100 questions. Why did the new one return only 80 answers?”**
+> The new algorithm gains two percentage points in accuracy but doubles training time. We can afford two more experiments. Identify gaps in the evidence, seek independent input where useful and tell me which two experiments you’d run and why.
 
-You have the budget for two more experiments. You open Claude Code in Cage, paste both questions alongside the evaluation summary and scoring snippet, and ask for help.
+**Assign the work yourself.** Name the assistants and tell Claude what to keep for itself.
 
-> Can we keep that sentence? Should we merge tomorrow? Get an independent review of the scoring logic and a design for the two most informative controls. Give me a plan first.
+> Our client retries every timed-out request. Ask Codex when that could make a job run twice. Have Gemini independently design a way to prevent duplicate submissions. Compare their recommendations and list the tests we need before release. Leave the code unchanged for now.
 
-**Claude splits the work.** Codex gets the filter from the scoring script. Gemini gets the experiment settings and the remaining budget. Agent Cast sends the briefs to the two clients on your Mac so both can start at once.
-
-**Codex finds the missing 20 questions.** They all timed out. The script drops them before dividing 72 correct answers by 80 responses. That gives 90%. But how often does someone get a correct answer within 30 seconds? On the same 100 questions, the old version managed 82. The new one managed 72.
-
-**Gemini suggests changing one thing at a time.** Add reranking to the original pool of 20 papers. Then try 40 papers without reranking. Together with the original runs, that covers all four combinations.
-
-Both replies arrive in the original chat. Claude proposes using the same questions, corpus and 30-second deadline for all four conditions. You approve the plan and [hand the project to Codex](#hand-off-a-project). It fixes the scorer, adds a regression test for timeouts and runs both controls.
-
-Claude takes the project back, checks the logs and plots the effect of switching on reranking. The two lines slope in opposite directions.
-
-| Correct within 30 seconds (out of 100) | Without reranking | With reranking |
-|---|---:|---:|
-| 20 papers | 82 (original) | **86** (new control) |
-| 40 papers | 80 (new control) | 72 (release candidate) |
-
-On Friday morning, you delete your favorite sentence. Gemini drafts the response to the reviewer. Claude checks the wording against the figure. **On this set of questions, reranking produced four more correct answers with 20 candidates and eight fewer with 40.**
-
-Your reply to the engineer is shorter.
-
-> Hold the merge. Let’s find out where we’re losing time, then try 20 papers with reranking on a fresh set of questions.
-
-[Adapt the prompts for each stage to your project](docs/RESEARCH.en.md#revising-a-paper)
-
-## How the three assistants work together
+On your next turn, you can say “Ask only Gemini this time” or “Handle this yourself.” See [research prompts by stage](docs/RESEARCH.en.md#start-with-the-task-at-hand) and [paper revision](docs/RESEARCH.en.md#revising-a-paper).
 
 <picture>
   <source media="(max-width: 670px)" srcset="docs/workflow-mobile.en.svg">
   <img src="docs/workflow.en.svg" width="1060" alt="Claude plans and verifies inside Cage. Agent Cast sends a brief to Codex or Gemini on the Mac and returns replies to the original conversation. Stop editing before the next assistant takes over the same folder.">
 </picture>
 
-- **For a second opinion, stay in the chat.** A consultation sends a short text brief without granting access to your project folder. Claude can handle a caption edit alone. For specific help, try “Ask only Codex for a counterexample” or “Have Gemini propose an alternative design.”
-- **For hands-on work, hand off the project.** One assistant at a time works in the same folder using the saved files and progress notes. Chat history and temporary attachments stay in the original client.
+**For advice, stay in the chat.** A normal consultation sends a short text brief without automatically sharing the project folder. Claude checks the replies and explains what to adopt.
+
+**For edits to existing files, hand off the project.** You choose who works in the same folder next. Any of the three can lead a project. Only Claude inside Cage can dispatch work through the native chat plugin.
 
 ## Install on macOS
 
@@ -63,45 +45,61 @@ Your reply to the engineer is shorter.
 
 1. Install Xcode Command Line Tools. Download and extract the repository to a permanent location outside cloud storage. In Terminal, change to the folder containing `configure.py`.
 2. Install and start [Cage](https://claude-cage.com/). Wait for the isolation checks to pass, then sign in to Claude Code inside Cage.
-3. On the Mac, install and sign in to [Codex CLI](https://developers.openai.com/codex/cli/) and [Antigravity CLI](https://antigravity.google/docs/cli/overview) for Gemini. Make sure Terminal can find `codex` and `agy`.
+3. On your Mac, install and sign in to [Codex CLI](https://developers.openai.com/codex/cli/) and [Antigravity CLI](https://antigravity.google/docs/cli/overview) for Gemini. Make sure Terminal can find `codex` and `agy`.
 
 ### Connect the native plugin
 
-Review the [permissions](native/agent-cast/plugin.json) and [source](native/agent-cast/server.py). For a first installation, run these commands from the repository root.
+Review the [permissions](native/agent-cast/plugin.json) and [source](native/agent-cast/server.py). For a first installation, run both commands from the repository root.
 
 ```sh
 /usr/bin/python3 -I -B configure.py
 /usr/bin/python3 -I -B configure.py --install-plugin
 ```
 
-Open **Plugins** in Cage, reload the plugins and check that Agent Cast is enabled. Start a new Claude Code chat or reconnect `computer` via `/mcp`. Once you see `agent_cast`, you can [send your first request](docs/RESEARCH.en.md#plan-the-comparison).
+Open **Plugins** in Cage, reload the plugins and check that Agent Cast is enabled. Start a new Claude Code conversation or reconnect `computer` through `/mcp`. Once you see `agent_cast`, try [one of the prompts above](#ask-in-the-claude-conversation).
 
-Claude stays inside Cage. The Codex and Gemini clients use your Mac’s network and their own accounts. Include only material you can share with the providers receiving the brief.
+### Common tasks
 
-[Installation and upgrades](docs/GUIDE.en.md#updates-and-maintenance) · [Optional Always allow mode](docs/GUIDE.en.md#plugin-permissions) · [Managing usage](docs/GUIDE.en.md#requesting-help)
+| Goal | How to do it |
+|---|---|
+| Avoid duplicate calls | Send only the necessary context. Each plugin process skips identical successful consultations per recipient for three minutes. Explicitly request a fresh calculation to repeat one |
+| Collect a slow reply | If you see `pending`, ask Claude to collect the result in the same chat. `agent_cast_result` uses a single-use code valid for 15 minutes in the same plugin process. It makes no new call to Codex or Gemini |
+| Get a deeper review or a small implementation | Ask for a deep review or say “Use Codex in work mode to create a new source file.” Codex writes to a fresh folder for you to inspect |
+| Reduce prompts | Cage asks each time by default. Select **Plugins → Agent Cast → Permissions → Always allow** to skip prompts for routine consultations and retrieval. File generation, deep review and forced recalculation still require confirmation. [Permissions and limits](docs/GUIDE.en.md#plugin-permissions) |
+| Start a separate round with all three | Unlock Cage and double-click `Agent Cast.command` and enter a task. The launcher always asks both assistants. Claude plans and reviews the work. Look for `RESULT.md` in the run folder under `runs/`. [Launcher options](docs/GUIDE.en.md#standalone-mac-launcher) |
+
+The standalone launcher and Claude quota checks both require an empty, registered default Cage workspace at `~/.claude-cage-downloads`.
+
+Claude stays inside Cage. Codex and Gemini use the Mac’s network and their own accounts. Share only material you may send to each service. Register only the project subfolder you need in Cage. [Security](SECURITY.en.md) · [Client paths and upgrades](docs/GUIDE.en.md#updates-and-maintenance)
 
 ## Hand off a project
 
-Install **Cast Meter** to check quota, switch who runs an experiment or keep working when Claude reaches a limit. Run these commands from the repository root and leave the app there.
+Build **Cast Meter** from the repository root to check quota and switch writers. Leave the app there so it can find the scripts it uses.
 
 ```sh
 ./meter/build.sh
 open "./Cast Meter.app"
 ```
 
-Click **Quota** in the menu bar to check usage. Right-click to open **Project Handoff**. The screenshots use fictional data. Click either to enlarge it.
+**Click Quota in the menu bar to see usage. Right-click to open Project Handoff.** The upper panel shows remaining quota and reset times for each available five-hour or seven-day window. The lower panel shows Codex usage and Gemini estimates for Agent Cast requests over the last seven days. The screenshots use fictional data. Click either to enlarge it.
 
 <p align="center">
   <a href="docs/images/quota-en.png"><img src="docs/images/quota-en.png" width="334" alt="Cast Meter showing five-hour and seven-day quota remaining, reset times and recent usage for the three assistants"></a>
   <a href="docs/images/handoff-en.png"><img src="docs/images/handoff-en.png" width="438" alt="Project Handoff showing progress and the next step for ScoreCheck, ready to pass from Claude to Codex"></a>
 </p>
 
-1. **Choose a project.** Select an existing project or click **New project**. Claude is the default lead. You can also start with Codex or Gemini. Put shared files in the project folder. For Claude, register only that folder with Cage.
-2. **Stop the current task.** Save the files and confirm that edits have stopped. Click **End desktop handoff** or exit the managed terminal. If quota ran out unexpectedly, refresh to see recent file changes.
-3. **Continue in the next client.** Choose an assistant, click **Copy handoff**, then **Hand to…**. Verify the folder before pasting and sending the prompt.
+1. **Create a project and pick a lead.** Click **New project**. Claude is the default. You can also start with Codex or Gemini. Put shared files in the project folder. Chat attachments stay in the original client.
+2. **Save progress and stop editing.** Click **Copy wrap-up** and paste it into the outgoing chat to ask the assistant to update `PROGRESS.md`. Save the files and stop the task, then click **End desktop handoff** or exit the managed terminal.
+3. **Continue with the next assistant.** Choose the project, assistant and desktop or terminal mode. In a terminal, enter the task directly. On desktop, click **Copy handoff**, then **Hand to…**. Verify the folder in the new client before pasting and sending the prompt. [Desktop instructions](docs/GUIDE.en.md#desktop-handoff-and-files)
 
-Cast Meter follows your macOS language preference and supports Simplified Chinese and English. [Quota and launch at login](docs/GUIDE.en.md#check-quota) · [Desktop handoff](docs/GUIDE.en.md#desktop-handoff-and-files) · [When quota runs out](docs/GUIDE.en.md#when-quota-runs-out)
+**If quota runs out mid-task**, stop editing, end the desktop handoff or exit the managed terminal, then click **Refresh**. The panel shows recent file changes alongside the last progress note so the next assistant knows what to check. Add a short next step if needed. No extra summary from Claude is required. Unsaved edits and chat history stay behind. [Recovering from a quota interruption](docs/GUIDE.en.md#when-quota-runs-out)
 
-## Credits and license
+- **Other entry points.** With Cast Meter installed, double-click `Handoff.command` for the handoff window or run `./Handoff.command --terminal` for the terminal interface.
+- **Switch Macs.** [Set up sync](docs/GUIDE.en.md#optional-handoff-between-macs) on both Macs and use **Connect project** for an existing folder. End the handoff on the first Mac and wait for both copies to sync.
+- **Language and startup.** Cast Meter follows the macOS language preference and supports Simplified Chinese and English. Run `/usr/bin/python3 -I -B configure.py --login-item` to launch it at login. [Quota requirements](docs/GUIDE.en.md#check-quota)
 
-The collaboration method draws on [Khazix’s guide](https://x.com/Khazix0918/status/2124680457623425334) and [Agent Cast](https://github.com/KKKKhazix/khazix-skills/tree/d7d6b2b20e6372e9be012d57897b7113d49b4f96/agent-cast). Released under the [MIT license](LICENSE). [Upstream code, references and acknowledgments](NOTICE.en.md)
+## Acknowledgments and license
+
+Thank you to the [Cage](https://claude-cage.com/) team for the isolated Claude environment and host plugin interface, and to [Khazix](https://x.com/Khazix0918/status/2124680457623425334) for sharing the collaboration guide and open-sourcing [Agent Cast](https://github.com/KKKKhazix/khazix-skills/tree/d7d6b2b20e6372e9be012d57897b7113d49b4f96/agent-cast). This project adds on-demand dispatch from native Claude conversations inside Cage, the quota panel and project handoff.
+
+[MIT license](LICENSE) · [Upstream code and references](NOTICE.en.md)
