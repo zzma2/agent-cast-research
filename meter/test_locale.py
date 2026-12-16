@@ -36,9 +36,9 @@ class Localization(unittest.TestCase):
                         self.assertIn(node.args[0].value,self.catalog)
 
     def test_bundle_and_shortcut(self):
-        for file in ['meter/build.sh','项目接手.command','configure.py','README.md','README.en.md']:
+        for file in ['meter/build.sh','Handoff.command','configure.py','README.md','README.en.md']:
             self.assertIn('Cast Meter.app',(ROOT/file).read_text())
-        for file in ['meter/build.sh','项目接手.command','README.md','README.en.md']:
+        for file in ['meter/build.sh','Handoff.command','README.md','README.en.md']:
             self.assertNotIn('三家额度.app',(ROOT/file).read_text())
 
 if __name__=='__main__':unittest.main()
