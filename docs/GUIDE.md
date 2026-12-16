@@ -32,24 +32,12 @@ flowchart LR
 - Claude 仅通过 Cage 默认账号查询用量，要求已解锁、网络就绪、关键安全检查通过、已登记的默认下载目录为空。只发初始化和 get_usage 控制请求，不发送对话。失败时不切换到本机 Claude。Codex 使用本机 app-server 的 account/rateLimits/read，Gemini 使用本机 agy usage。客户端协议变化可能导致数据缺失。
 - 应用从本项目读取程序和任务记录。若 macOS 询问文稿目录权限，只在认可此用途时允许。重新编译用 `./meter/build.sh`，需先退出应用。
 
-## 升级到按需协作
+## 安装与维护
 
-**从面板 1.7 或 1.8 升到 Cast Meter 1.9**　保存并结束接手，退出面板，更新原安装目录里的代码。运行 `./meter/build.sh`，再执行 `open "./Cast Meter.app"`。原先开启了登录启动的用户，请再运行一次 `/usr/bin/python3 -I -B configure.py --login-item`，下次登录即使用新路径。工具只迁移同一安装目录的标准登录项。确认新应用可用后可将旧版应用移到废纸篓。无需重新登记项目、设置 OneDrive 或升级插件。以下步骤适用于更早的版本。
-
-升级前保存工作，停止原任务、结束项目接手并退出额度面板。更新同一安装目录中的代码，解锁 Cage。首次安装见[安装说明](../README.md#在-mac-上安装完整工作流)。
-
-1. 已有 Agent Cast 1.2.0 插件的用户无需更新插件。旧版 1.1.0 用户先运行 `/usr/bin/python3 -I -B configure.py --upgrade-plugin`。
-2. 以下命令的项目名称换成你自己的。每个旧项目分别升级一次，再构建并打开新版面板。
-
-```sh
-/usr/bin/python3 -I -B configure.py --upgrade-project "Example"
-./meter/build.sh
-open "./Cast Meter.app"
-```
-
-新项目直接使用新规则。升级程序只更新可识别的标准规则，遇到自定义规则会停止。旧项目中的 `科研路线.md` 原样保留为普通文档，新项目不再生成。旧模板与当前版本不一致时，项目接手会暂停。
-
-在 Cage 工作台重载插件，确认 Agent Cast 已启用，关闭「始终允许」。在 Claude Code 新开对话，检查 `agent_cast` 的说明含「自主按需分工」。若仍是旧说明，请重连 computer 后再新开对话。插件版本号更新不代表进程已重载。
+- 找不到客户端时，运行 `/usr/bin/python3 -I -B configure.py --codex /path/to/codex --agy /path/to/agy`，把示例路径替换为本机可信的可执行文件路径。桌面模式在 `/Applications` 中查找 Cage、ChatGPT 和 Antigravity。也可选择「终端」。
+- 更新前保存文件，结束接手并退出面板。在原安装目录更新代码后运行 `./meter/build.sh`，再执行 `open "./Cast Meter.app"`。已启用登录启动时可重新运行 `/usr/bin/python3 -I -B configure.py --login-item` 更新应用路径。自定义登录项会保留。
+- 仅在插件或项目规则需要升级时，分别使用 `/usr/bin/python3 -I -B configure.py --upgrade-plugin` 或 `/usr/bin/python3 -I -B configure.py --upgrade-project "Example"`。把 Example 换成项目名。自定义规则需要人工核对。升级后在 Cage 重载插件，保留逐次审批，并在新对话中确认工具可用。
+- 卸载前先停止任务、退出应用，按需在 Cage 撤销目录授权并移除插件。移除已配置的登录项，分别备份项目和本机状态。删除仓库不会清除其他位置的文件。
 
 ## 项目目录与 OneDrive
 
@@ -80,9 +68,9 @@ open "./Cast Meter.app"
 
 - 普通咨询默认要求约 200 字，明确的格式和完整性要求优先，不截断正常回复。Gemini 普通咨询用 Neon Medium，工作模式下的顾问及明确要求深度分析时用 High。Codex 普通咨询沿用默认推理，代码实现和明确的深度分析用 high。可说「这次请 Gemini 深度分析」让工具带 `deep=true`。
 - 同一插件进程内，对每家分别检查过去 3 分钟已成功的咨询，按成员、问题、分工和深度精确匹配。只记摘要，不在对话间重放回答。若两家只成功一家，重复请求会跳过成功者。工具不会自动补发。明确要求「重新计算」时允许 `fresh=true`。写代码模式不去重。插件重启会清空检查记录。
-- 1.2.0 在发送前检查 Cage 就绪状态、关键隔离检查和逐次授权模式。检查异常时停止，不改用本机 Claude。插件不会代你批准，也无法通过这些状态推断你批准了哪段文字，弹窗核对仍由 Cage 和你完成。
+- 插件在发送前检查 Cage 就绪状态、关键隔离检查和逐次授权模式。检查异常时停止，不改用本机 Claude。插件不会代你批准，也无法通过这些状态推断你批准了哪段文字，弹窗核对仍由 Cage 和你完成。
 - 较慢的任务会返回临时 `pending` 码。可以在同一对话请 Claude 用 `agent_cast_result` 领取，仍需逐次确认，不再请求 Codex 或 Gemini。码只在当前插件进程内有效，15 分钟内最多成功领取一次。尚未完成时等一段时间再按需领取，不要反复派发。插件重载后码失效。若客户端提前超时且没有收到码，在本机核对本次 `runs/chat-…/returned.json`，不要共享整个运行目录。
-- 如果审批弹窗停留较久，客户端可能在你确认前就结束等待。此时再批准仍可能启动真实任务。看到超时提示后先核对是否已派发，避免批准过期任务。[Claude Code 的 MCP 等待时间](https://code.claude.com/docs/en/env-vars)取决于客户端与连接方式。验证时仅在最后一次 CLI 会话中将 `MCP_TOOL_TIMEOUT` 设为 `240000` 毫秒，安装程序不会修改全局设置。
+- 如果审批弹窗停留较久，客户端可能在你确认前就结束等待。此时再批准仍可能启动真实任务。看到超时提示后先核对是否已派发，避免批准过期任务。[Claude Code 的 MCP 等待时间](https://code.claude.com/docs/en/env-vars)取决于客户端与连接方式。安装程序不会修改全局设置。
 - 参考 [卡兹克指南转载](https://web3.coffee/vault/3)、[Agent Cast](https://github.com/KKKKhazix/khazix-skills/tree/main/agent-cast)。详见[项目来源和技术参考](../NOTICE.md)。
 
 ## 项目接手
@@ -128,9 +116,9 @@ open "./Cast Meter.app"
 - **主持人**　主持人是首位主写者。选定后不会自动打开客户端或发送任务。接手时可以换人，只有 Cage 内的 Claude 能通过 Agent Cast 逐次申请派活。OneDrive 项目日后可核对目录并登记到 Cage。未启用 OneDrive 的本地模式只允许登记空白模板。
 - **继续同一模型**　保留当前选择，点「打开 Claude / Codex / Gemini」。切换到对应应用，接续已保存的文件和进度，不自动恢复以往聊天。
 - **查看状态**　「主写」对应 WRITER.md，保留最后一次选定者。终端方式下「客户端已打开」仅表示进程存在，可能仍在首次信任、登录或条款页。「可接手」指接手工具与 Cage 未发现占用，不能判断所有手动启动的编辑器。旧会话仍在运行时按钮禁用。关闭旧终端，等窗口更新或点「刷新」。终端启动请求 45 秒内有效且只能消费一次。
-- **遇到冲突**　若提示进度已变化，请先另存自己刚输入的补记，刷新、核对进度后再填。旧版本会被阻止覆盖新进度。交接前已保存的补记在客户端打开失败时仍会保留。
+- **遇到冲突**　若提示进度已变化，请先另存自己刚输入的补记，刷新、核对进度后再填。面板会阻止过期的记录覆盖新进度。交接前已保存的补记在客户端打开失败时仍会保留。
 - **权限与首次使用**　Claude 始终在 Cage 中打开，首次需自行核对项目信任。Gemini 的交互界面首次显示数据使用和服务条款，请自行审阅，可取消可选的数据分享。Gemini 终端用 [plan 模式](https://antigravity.google/docs/cli/modes/) 先规划，按 Shift + Tab 可切换至 default 逐项批准编辑。Codex 终端使用 workspace-write 和 medium 推理，限制工具联网及额外提权。
-- **旧终端入口**　如图形界面不可用，进入 Agent-Cast 文件夹运行 `./项目接手.command --terminal`。请勿用需要 Claude 拆题和复核的 `Agent Cast.command` 代替接手。
+- **终端入口**　如图形界面不可用，进入 Agent-Cast 文件夹运行 `./项目接手.command --terminal`。请勿用需要 Claude 拆题和复核的 `Agent Cast.command` 代替接手。
 - **计量**　接手窗口只读取本地进度和客户端状态。只对你发送的任务使用模型，接手不需要额外让 Claude 总结。项目接手是顺序切换，Agent Cast 是批准后派发独立任务。使用哪一个由你决定。
 
 | 文件 | 用途 |
@@ -152,7 +140,7 @@ open "./Cast Meter.app"
 
 - 在 Cage 里新建项目不会把这个目录自动交给 Agent Cast 的两名成员。当前插件只转交批准过的文字，成员工作目录分别为 `runs/chat-…/codex/` 和 `runs/chat-…/antigravity/`。咨询不改文件。工作模式仅 Codex 可在新目录创建源码，由 Claude 核验后再决定如何应用。
 - Claude 用量耗尽后，当前 Claude 对话无法继续调度，独立的 Agent Cast.command 也依赖 Claude。优先使用上面的「项目接手」。若 Mac 上已有项目文件，可直接在 Codex 或 Antigravity 中打开那个具体的项目目录，选一家负责写入，另一家只做审阅。只能接续已保存的进度，不自动继承对话。文件只在 Cage 内时，先经授权导出需要的项目文件。远端项目要在连到同一台服务器的工作区继续。
-- Agent Cast 的 Codex 跟随 CLI 默认模型。2026-12-16 模型列表与三次运行日志均为 `gpt-6.3-astra`。普通咨询没有指定推理档位，前两次咨询日志为 `none`，工作模式实测 `high`。Gemini 的普通咨询明确指定 `gemini-4-neon-medium`，深度咨询和工作模式顾问指定 `gemini-4-neon-high`。单独打开客户端时适用该客户端自己的选择。
+- Agent Cast 的 Codex 跟随 CLI 默认模型。普通咨询使用默认推理设置，代码实现和明确要求的深度分析使用 high。Gemini 的普通咨询明确指定 `gemini-4-neon-medium`，深度咨询和工作模式顾问指定 `gemini-4-neon-high`。单独打开客户端时适用该客户端自己的选择。
 
 ## 日常入口 · 在 Cage 原生对话中直接派活
 
@@ -174,7 +162,7 @@ open "./Cast Meter.app"
 
 **权限与停用**　这是本机插件，声明运行命令、文件和网络权限，用于启动固定的模型客户端并保存任务结果。插件不提供通用命令、目录参数、桌面控制、SSH 或新网络监听端口。它与 Cage 的通用主机模式开关相互独立。保留逐次审批。若不再使用，在 Cage 插件页停用或卸载 Agent Cast 即可。不要把整个 Agent-Cast 或它的父目录共享给 Cage。插件依赖当前 Mac 项目所在路径，请不要随意移动目录。
 
-[原生联调记录](../native/verification.md) · [插件源码](../native/agent-cast/server.py) · [Cage 插件与审批](https://claude-cage.com/docs/plugins/)
+[验证范围](#验证范围) · [插件源码](../native/agent-cast/server.py) · [Cage 插件与审批](https://claude-cage.com/docs/plugins/)
 
 ## 备用入口 · Mac 独立启动器
 
@@ -208,3 +196,12 @@ open "./Cast Meter.app"
 - Mac 上的两家仍走本机网络。Codex 咨询采用 read-only，代码模式采用 workspace-write，关闭 shell、Apps、hooks、网页搜索和用户配置加载。Antigravity 使用 sandbox 与 plan 模式，使用 Gemini 4 Neon，按上述规则选择推理档位。两家有各自的新工作目录，分开的目录不构成操作系统级读隔离。禁止提交私密数据、账户恢复信息或未授权科研材料。已加入基础的敏感文本筛查，无法自动发现所有敏感信息。
 - 默认模式只咨询，不接收代码路径。代码模式仅适合从空目录开始的小型实现，最多 12 个 UTF-8 文件、合计 32000 字节。不自动执行、部署或合并返回的代码。请人工检查后再使用。启动器不会把任务内容作为 shell 指令执行。请勿共享整个 runs 目录，其中有原始提示词、回答、会话标识和日志。
 - 若已有 desktop-control，它可能拥有宿主机屏幕和键鼠权限，不能靠此脚本限制为 VS Code 专用。出口检查只代表 Cage 的采样状态。
+
+
+## 验证范围
+
+在仓库根目录运行 `/usr/bin/python3 -I -B tests/run.py`，在临时目录中进行离线测试。单独运行 `./team.py --demo` 会调用真实模型并消耗额度。
+
+- **Cast Meter**　使用虚构数据验证中英文面板、主持人选择和取消操作。离线测试覆盖登录项迁移、文件变化、额度中断和连续接手。切换桌面客户端后仍需核实实际打开的目录。
+- **OneDrive**　单台 Mac 上验证过同步状态、单项目挂载、文件回读及撤销授权。跨机接手用两套独立目录模拟，尚未验证两台实体设备的同步延迟。
+- **Agent Cast**　已在 Cage 内通过 Claude Code 验证单家和双家咨询。模型分工可能随任务变化。临时领取码、超时和重复请求的测试使用本地模拟。客户端及网络检查只能反映检查时的状态。

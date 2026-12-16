@@ -34,21 +34,12 @@ Open `Cast Meter.app` and click Quota in the menu bar. With the optional login i
 - **Sources.** Claude checks require an unlocked, ready Cage with passing critical checks and an empty, registered default download directory. The meter sends initialization and `get_usage` control requests through Cage. Codex uses the local app-server’s `account/rateLimits/read`. Gemini uses `agy usage`. Client protocol changes may interrupt reporting.
 - **Permissions.** The app reads the checkout and local task records. Review any macOS Documents prompt. Quit the app before rebuilding with `./meter/build.sh`.
 
-## Upgrade an existing installation
+## Installation and maintenance
 
-**From meter 1.7 or 1.8 to Cast Meter 1.9**, save your work, end active handoffs, quit the meter and update the code in the same installation directory. Run `./meter/build.sh`, then `open "./Cast Meter.app"`. If previously enabled, update the login item with `/usr/bin/python3 -I -B configure.py --login-item` before your next login. This migrates only the standard item pointing to this checkout. After checking the new app, move the old app bundle to Trash. Keep the existing project registrations, OneDrive configuration and plugin.
-
-For older project rules or plugins, stop work as above, update the checkout and unlock Cage. Plugin 1.2.0 can stay in place. For plugin 1.1.0, first run `/usr/bin/python3 -I -B configure.py --upgrade-plugin`. Replace Example with each old project name, then rebuild and reopen the meter.
-
-```sh
-/usr/bin/python3 -I -B configure.py --upgrade-project "Example"
-./meter/build.sh
-open "./Cast Meter.app"
-```
-
-Only recognized standard rules are upgraded. Custom rules stop the upgrade for review. Older `科研路线.md` files remain ordinary documents. New projects omit that file. Incompatible templates block handoff.
-
-After a plugin upgrade, reload Agent Cast in Cage, keep “Always allow” off, and open a new Claude Code chat. Look for 自主按需分工 in the `agent_cast` description. Reconnect `computer` if the old description persists. The version number alone cannot confirm a process reload.
+- If a CLI is missing, run `/usr/bin/python3 -I -B configure.py --codex /path/to/codex --agy /path/to/agy` with the actual trusted executables. Desktop mode looks for Cage, ChatGPT and Antigravity in `/Applications`. Terminal mode is also available.
+- Save your work, end the handoff and quit the meter before updating the checkout in place. Run `./meter/build.sh`, then `open "./Cast Meter.app"`. If you enabled launch at login, rerun `/usr/bin/python3 -I -B configure.py --login-item` to update the path. The installer preserves custom login items.
+- Only if needed, update the plugin with `/usr/bin/python3 -I -B configure.py --upgrade-plugin` or project rules with `/usr/bin/python3 -I -B configure.py --upgrade-project "Example"`. Replace Example with the project name. Review custom rules manually. Reload the plugin in Cage, retain per-request approval and check tool availability in a new chat.
+- Before uninstalling, stop active tasks and quit the app. Revoke relevant Cage shares, uninstall the plugin and remove any configured login item. Back up projects and local state separately. Deleting the checkout leaves files in other locations intact.
 
 ## Project folders and OneDrive
 
@@ -81,7 +72,7 @@ Tell Claude who should do what, or leave the choice open. A one-off assignment a
 - Each plugin process checks for successful consultations within the past three minutes per assistant, matching the question, assignment and depth. It retains fingerprints for duplicate checks and does not replay answers into other chats. If only one assistant succeeded, a repeated request skips that assistant. There is no automatic retry. Explicit recalculation can use `fresh=true`. Code-writing requests bypass deduplication. Restarting clears the check history.
 - The plugin verifies Cage readiness, critical checks and per-call approval mode. Review the actual text in Cage. The plugin cannot infer which text you approved from status alone.
 - A slow request can return a temporary `pending` code. Ask Claude in the same chat to collect it with `agent_cast_result`. Approve collection separately. This retrieves the answer without a new model request. The code allows one successful retrieval within 15 minutes in that process. Wait if still pending. Reloading invalidates the code. If the client times out without a code, inspect the local `runs/chat-…/returned.json` before resending. Keep the run folder private.
-- A late approval can still start work after a client timeout. Check whether the task ran before approving or repeating it. [Claude Code MCP timeouts](https://code.claude.com/docs/en/env-vars) depend on the connection. A validation session used `MCP_TOOL_TIMEOUT=240000` milliseconds. The installer leaves global settings untouched.
+- A late approval can still start work after a client timeout. Check whether the task ran before approving or repeating it. [Claude Code MCP timeouts](https://code.claude.com/docs/en/env-vars) depend on the connection. The installer leaves global settings untouched.
 
 See [Khazix’s guide](https://web3.coffee/vault/3), [Agent Cast](https://github.com/KKKKhazix/khazix-skills/tree/main/agent-cast) and the [source notes](../NOTICE.en.md).
 
@@ -164,7 +155,7 @@ Claude coordinates and reviews in the same conversation. Each local `runs/chat-�
 
 The plugin requests local command, file and network permissions to run fixed clients. Its tool interface offers no general shell, arbitrary directory, desktop control, SSH or new listening port. Keep per-request approval. Disable or uninstall it in Cage to stop use. Moving the checkout can break its local path binding.
 
-[Verification](../native/verification.en.md) · [Server](../native/agent-cast/server.py) · [Cage plugins](https://claude-cage.com/docs/plugins/)
+[Verification scope](#verification-scope) · [Server](../native/agent-cast/server.py) · [Cage plugins](https://claude-cage.com/docs/plugins/)
 
 ## Standalone Mac launcher
 
@@ -194,3 +185,12 @@ From a terminal, run the following live demo. For a custom request, omit `--demo
 The standalone Claude calls disable built-in tools, Chrome, external MCP, skills, hooks and session persistence. They use the existing empty `~/.claude-cage-downloads` mount and stop on a link, a changed default or unexpected files other than `.DS_Store`. Preserve downloads that you need.
 
 Codex uses read-only for advice and workspace-write for code. Shell tools, apps, hooks, web search and user configuration loading are restricted. Antigravity uses sandbox and plan mode. Separate folders do not guarantee OS-level isolation. Generated code is limited to 12 UTF-8 files and 32,000 bytes total. Review it manually. The launcher does not execute, deploy or merge it. Keep `runs/` private and review the [desktop-control limits](../SECURITY.en.md).
+
+
+## Verification scope
+
+Run `/usr/bin/python3 -I -B tests/run.py` from the repository root for offline tests in temporary folders. The separate `./team.py --demo` command calls real models and consumes quota.
+
+- **Cast Meter.** Synthetic data was used to check both interface languages, lead selection and cancellation. Offline tests cover login item migration, file changes, quota interruptions and consecutive handoffs. Verify the actual folder after switching desktop clients.
+- **OneDrive.** Tests on one Mac covered sync status, a single-project mount, file readback and revocation. Two independent directories simulated a switch between machines. Sync latency between physical devices remains untested.
+- **Agent Cast.** Claude Code inside Cage has been tested with one and two assistants. Routing decisions can vary by task. Retrieval codes, timeouts and duplicate requests were tested with local simulations. Client and network checks describe conditions at the time of inspection.
