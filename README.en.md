@@ -4,6 +4,8 @@
 
 **Stay in Claude Code inside Cage while Codex checks the code and Gemini proposes a design on your Mac. Both replies come back to the same conversation.**
 
+![A kitten at a laptop and an owl with a chart help a fox spot the missing zero in a manuscript.](docs/images/collaboration.jpg)
+
 ## The zero that went missing from Table 2
 
 Your revision is due tomorrow. On the last pass, you notice a mean of **0.8500** in Table 2 and **0.5667** in the figure. You can reproduce both numbers from the same data.
