@@ -57,6 +57,23 @@ class QuotaTests(unittest.TestCase):
             (folder/'unexpected').touch()
             with self.assertRaises(ValueError):q.claude()
             self.assertEqual(ex.call_count,1)
+    def test_resumed_usage_counted_once_per_provider(self):
+        with tempfile.TemporaryDirectory() as tmp,patch.object(tokens,'ROOT',Path(tmp)):
+            day=tokens.datetime.date.today().strftime('%Y%m%d')
+            key='12345678-abcd-1234-abcd-1234567890ab'
+            for hour in ('10','11'):
+                path=Path(tmp)/'runs'/('chat-'+day+'-'+hour+'0000-abc')
+                path.mkdir(parents=True)
+                for name in ('codex','antigravity'):
+                    (path/(name+'.json')).write_text(json.dumps({'session':key}))
+            with patch.object(tokens,'get_codex',return_value=(120,40,10)),patch.object(tokens,'get_gemini',return_value=(50,5,6)):
+                rows=tokens.history()
+            self.assertEqual(len(rows),2)
+            for provider,n in [('Codex',120),('Gemini',50)]:
+                self.assertEqual(sum(r[provider][0] for r in rows if r.get(provider)),n)
+                self.assertEqual(rows[0][provider][0],n)
+                self.assertIsNone(rows[1][provider])
+
     def test_history_failed(self):
         with tempfile.TemporaryDirectory() as directory,patch.object(tokens,'ROOT',Path(directory)):
             folder=tokens.ROOT/'runs'/tokens.datetime.date.today().strftime('chat-%Y%m%d-120000-abc')

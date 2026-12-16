@@ -82,7 +82,7 @@ def plan(task, work):
     return {**{k: checked(v, 1500 if k=="initial" else 850) for k,v in obj.items()}, "model":start["model"]}
 
 
-def worker(run, who, question, assignment, work, deep=False):
+def worker(run, who, question, assignment, work, deep=False, resume=None):
     if who not in WORKERS:
         raise ValueError("未知成员。")
     write = work and who == "codex"
@@ -110,6 +110,10 @@ def worker(run, who, question, assignment, work, deep=False):
             "--to", who, "--me", "claude"]
     if not write:
         env["AGENT_CAST_TEXT_ONLY"]="1"
+    if resume is not None:
+        if work or not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_-]{0,95}",resume):
+            raise ValueError("session")
+        args+=["--resume",who+":"+resume]
     if who=="antigravity":
         args += ["--model", "gemini-4-neon-high" if work or deep else "gemini-4-neon-medium"]
     elif deep and not write:
@@ -122,6 +126,8 @@ def worker(run, who, question, assignment, work, deep=False):
     if not sep or ticket not in response:
         raise RuntimeError(who+" 没有返回完整的独立回执。")
     session = re.search(r"\[会话 ID："+who+r":([a-zA-Z0-9_-]+)\]",footer)
+    if resume and (not session or session[1]!=resume):
+        raise ValueError("会话不匹配")
     meta = dict(provider=who, scene=scene, receipt=ticket, session=session[1] if session else None,
                 result=checked(response, 18000))
     save(run/(who+".json"), meta)

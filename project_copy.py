@@ -279,7 +279,7 @@ def differences(originals, updates):
     return diff
 
 
-def edit(workspace,member,task,brief,files,clean,scopes):
+def edit(workspace,member,task,brief,files,clean,scopes,readonly=False,deep=False):
     """The provider works on real files. The coordinator never writes the original."""
     with tempfile.TemporaryDirectory(dir=workspace) as tmp:
         tree=Path(tmp)/"workspace"
@@ -291,11 +291,15 @@ def edit(workspace,member,task,brief,files,clean,scopes):
             if text is not None:
                 with f.open("xb") as stream:
                     stream.write(text.encode())
-        session,report,commands=native_workers.launch(member,tree,task,brief,scopes,clean)
+        session,report,commands=native_workers.launch(member,tree,task,brief,scopes,clean,readonly,deep)
         if not isinstance(session,str) or not re.fullmatch(r"[\w-]{1,96}",session):
             session=None
         team.save(workspace/(member+".json"),{"session":session})
         updates=collect(tree,(st.st_dev,st.st_ino),files,scopes,clean)
+        if readonly:
+            if updates:
+                raise ValueError("read-only review wrote files")
+            return {"report":report}
         diff=differences(files,updates)
         check_text(diff,clean)
         if not updates:
@@ -306,3 +310,43 @@ def edit(workspace,member,task,brief,files,clean,scopes):
         if commands is not None:
             answer["commands"]=commands
         return answer
+
+def fingerprints(files):
+    """Keep digests, not old documents. Fall back to file granularity for large inputs."""
+    snapshot={}
+    budget=32768
+    for name,body in files.items():
+        if body is None:
+            continue
+        raw=body.encode()
+        lines=None
+        if len(raw)<=512*1024 and raw.count(b"\n")<min(budget,8192):
+            lines=tuple(hashlib.sha256(line).digest()[:16] for line in raw.splitlines(True))
+            budget-=len(lines)
+        snapshot[name]=(hashlib.sha256(raw).digest(),lines)
+    return snapshot
+
+
+def changed_ranges(old,new):
+    """Identify changed files and the smallest enclosing line interval, including deletions."""
+    for name in sorted(old.keys() | new.keys()):
+        if name not in new:
+            yield name+" (删除)"
+        elif name not in old:
+            yield name+" (新增)"
+        elif old[name][0]!=new[name][0]:
+            a,b=old[name][1],new[name][1]
+            if a is None or b is None:
+                yield name
+                continue
+            start=end=0
+            size=min(len(a),len(b))
+            while start<size and a[start]==b[start]:
+                start+=1
+            while end<size-start and a[-1-end]==b[-1-end]:
+                end+=1
+            last=len(b)-end
+            if last==start:
+                yield f"{name}:{max(1,start)} 附近删除"
+            else:
+                yield f"{name}:{start+1}" + (f"-{last}" if last>start+1 else "")

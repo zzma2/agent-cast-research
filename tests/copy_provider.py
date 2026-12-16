@@ -24,6 +24,57 @@ else:
 assert not Path('lib/AGENTS.md').exists()
 assert not os.environ.get('GH_TOKEN')
 ticket=re.search('回执 ([0-9a-f]{8})',text)[1]
+if 'text-' in text or 'continue-' in text and 'continue-copy' not in text:
+    assert '不得使用工具' in text and '项目目录' not in text
+    continued='continue-' in text
+    who='codex' if codex else 'gemini'
+    if '-plan' in text:assert '独立' in text and '推测' in text
+    if '-check' in text:assert '核实' in text
+    session='demo-'+who
+    assert (session in args)==continued
+    if continued:assert ('resume' if codex else '--conversation') in args
+    reply=('continued' if continued else 'first')+' '+ticket
+    if codex:
+        assert 'sandbox_mode="read-only"' in args and 'shell_tool' in args
+        print('sandbox: read-only',file=sys.stderr)
+        print('session id: '+session,file=sys.stderr)
+        print(reply)
+    else:
+        assert 'plan' in args and '--sandbox' in args
+        print(json.dumps(dict(conversation_id=session,response=reply)))
+    sys.exit()
+
+if '"cli-error"' in text:sys.exit(2)
+if '"depth-' in text:
+    high='"depth-True"' in text or ('"depth-codex"' if codex else '"depth-gemini"') in text
+    assert high==( ('model_reasoning_effort="high"' if codex else 'gemini-4-neon-high') in args)
+if '"inspect-' in text or '"again-' in text or '"cross"' in text:
+    assert '只读' in text and '直接编辑' not in text
+    if codex:
+        assert 'permissions.cast.network.enabled=false' in args
+        assert not any('="write"' in a for a in args)
+    else:
+        assert '--sandbox' in args and 'plan' in args and 'accept-edits' not in args
+        assert 'run_command(*)' in args[args.index('--settings')+1]
+    if '"again-' in text or '"cross"' in text:
+        assert 'lib/util.py:2' in text and 'extra.md' not in text
+        if '"cross"' in text:assert 'private-note' not in text
+        else:assert 'checked' in text
+    if '"inspect-tamper"' in text:
+        next(p for p in Path.cwd().rglob('*') if p.is_file()).write_text('tampered\n')
+    if codex:
+        print(json.dumps(dict(type="item.completed",item=dict(type='agent_message',text='checked '+ticket))))
+        print(json.dumps(dict(type="turn.completed")))
+    else:
+        print(json.dumps(dict(event='result',result=dict(response='checked '+ticket))))
+    sys.exit()
+if '"continue-copy"' in text:
+    source=Path('lib/util.py')
+    assert 'return 4' in source.read_text() and 'test' in text and 'lib/util.py:2' in text
+    source.write_text('def value():\n    return 5\n')
+    print(json.dumps(dict(type="item.completed",item=dict(type='agent_message',text='private-note '+ticket))))
+    print(json.dumps(dict(type="turn.completed")))
+    sys.exit()
 if codex:
     assert '--ignore-user-config' in args and 'permissions.cast.network.enabled=false' in args
     if not shared:assert not Path('draft.md').exists() and not Path('paper').exists()

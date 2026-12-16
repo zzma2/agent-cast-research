@@ -1,7 +1,7 @@
 {
   "name": "agent-cast",
   "displayName": "Agent Cast",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "description": "由你发起协作，Claude 自主分工并核对合并结果，默认逐次确认。始终允许免普通咨询和领取，副本读写及离线测试免确认需另在本机启用。生成源码、深度分析及重算另行确认。",
   "engines": {"cage": ">=0.2.0"},
   "kind": "host",

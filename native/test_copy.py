@@ -42,6 +42,8 @@ class Copies(unittest.TestCase):
         ctx.enter_context(patch.multiple(m,ROOT=self.root,RECENT={},PENDING={}))
         ctx.enter_context(patch.object(m.team,"CONFIG",cfg))
         ctx.enter_context(patch.multiple(p,PROFILE=self.profile,BASE=self.base/'managed',STATE=self.base/'state'))
+        for table in ('THREADS','COOLDOWN'):
+            if hasattr(m,table):ctx.enter_context(patch.object(m,table,{}))
         self.gate=ctx.enter_context(patch.object(m,'require_approval_mode',return_value=False))
         self.once=ctx.enter_context(patch.object(m,'confirm_once',return_value=True))
 
@@ -51,6 +53,122 @@ class Copies(unittest.TestCase):
 
     def run_copy(self,**changes):
         return m.invoke('agent_cast',dict(self.args,**changes))
+
+    def payload(self,reply):
+        self.assertFalse(reply['isError'],reply)
+        return json.loads(reply['content'][0]['text'])
+
+    def test_text_follow_uses_provider_session_and_rotates(self):
+        for mode in ('plan','ask','check'):
+            initial=dict(mode=mode,target='both',task='text-'+mode)
+            data=self.payload(m.invoke('agent_cast',initial))
+            self.assertNotIn('demo-',str(data))
+            self.assertEqual(set(data['answers']),{'codex','gemini'})
+            for who in ('codex','gemini'):
+                again=dict(initial,target=who,task='continue-'+mode,follow=data['follow'])
+                with patch.object(m.team,'worker',side_effect=AssertionError):
+                    for bad in (dict(follow='demo-codex'),dict(follow='c'*32),dict(fresh=True),
+                                dict(mode='work'),dict(task=EXAMPLE_IP)):
+                        self.assertTrue(m.invoke('agent_cast',dict(again,**bad))['isError'])
+                reply=self.payload(m.invoke('agent_cast',again))
+                self.assertIn('continued',reply['answers'][who]['text'])
+                self.assertNotIn('demo-',str(reply))
+                self.assertTrue(m.invoke('agent_cast',again)['isError'])
+                if mode=='check':
+                    self.assertNotIn('follow',reply)
+                else:
+                    self.assertNotEqual(data['follow'],reply['follow'])
+                    self.payload(m.invoke('agent_cast',dict(again,follow=reply['follow'])))
+
+    def test_follow_gate_and_expiry(self):
+        q=dict(target='codex',mode='ask',task='text-ask')
+        key=self.payload(m.invoke('agent_cast',q))['follow']
+        with patch.object(m.team,'worker',side_effect=AssertionError):
+            q.update(task='continue-ask',follow=key)
+            self.assertTrue(m.dispatch(dict(q,target='gemini'))['isError'])
+            self.gate.side_effect=ValueError
+            self.assertTrue(m.dispatch(q)['isError'])
+            self.gate.side_effect=None
+            with patch.object(m.time,'monotonic',return_value=m.time.monotonic()+1801):
+                self.assertTrue(m.dispatch(q)['isError'])
+
+    def test_review_read_only_and_incremental_recheck(self):
+        for mode in ('review','check','plan'):
+            initial=self.payload(self.run_copy(mode=mode,task='inspect-'+mode,
+                                               codex_files=['lib/'],gemini_files=['lib/']))
+            self.assertEqual(initial['failed'],[])
+            for v in initial['answers'].values():
+                self.assertNotIn('diff',v)
+                self.assertIn('checked',v['report'])
+            source=self.project/'lib/util.py'
+            before=source.read_text()
+            source.write_text('def value():\n    return 4\n')
+            q=dict(mode=mode,task='again-'+mode,follow=initial['follow'],
+                   codex_files=['lib/'],gemini_files=['lib/'])
+            with patch.object(m.project_copy,'edit',side_effect=AssertionError):
+                self.assertTrue(self.run_copy(**dict(q,codex_files=['./']))['isError'])
+                self.assertTrue(self.run_copy(**dict(q,project='Other'))['isError'])
+            second=self.payload(self.run_copy(**q))
+            self.assertEqual(second['failed'],[])
+            self.assertEqual('follow' in second,mode=='plan')
+            self.assertEqual(source.read_text(),'def value():\n    return 4\n')
+            source.write_text(before)
+            self.assertTrue(self.run_copy(**q)['isError'])
+
+    def test_read_only_discards_edits_and_avoids_empty_review(self):
+        self.assertTrue(self.run_copy(mode='review',task='inspect-tamper')['isError'])
+        args=dict(mode='review',task='inspect-review',codex_files=['lib/'],gemini_files=['lib/'])
+        key=self.payload(self.run_copy(**args))['follow']
+        with patch.object(m.project_copy,'edit') as client:
+            self.assertTrue(self.run_copy(**dict(args,follow=key))['isError'])
+            client.assert_not_called()
+
+    def test_readonly_delivery_rechecks_originals(self):
+        with patch.object(m,'WAIT_SECONDS',0):
+            key=self.payload(self.run_copy(mode='check',task='inspect-check'))['pending']
+        m.PENDING[key][1].result(timeout=6)
+        (self.project/'lib/util.py').write_text('changed\n')
+        r=m.invoke('agent_cast_result',dict(pending=key))
+        self.assertTrue(r['isError'])
+        self.assertNotIn('checked',str(r))
+
+    def test_copy_follow_rebuilds_scope_and_cross_review(self):
+        a=dict(mode='copy',task='first',target='codex',project='Demo',codex_files=['lib/'])
+        key=self.payload(m.invoke('agent_cast',a))['follow']
+        (self.project/'lib/util.py').write_text('def value():\n    return 4\n')
+        b=dict(a,task='continue-copy',follow=key)
+        data=self.payload(m.invoke('agent_cast',b))
+        self.assertIn('+    return 5',data['answers']['codex']['diff'])
+        self.assertNotIn('fixture-codex',str(data))
+        (self.project/'lib/util.py').write_text('def value():\n    return 5\n')
+        c=dict(mode='review',task='cross',target='gemini',project='Demo',
+               gemini_files=['lib/'],follow=data['follow'])
+        third=self.payload(m.invoke('agent_cast',c))
+        self.assertIn('checked',third['answers']['gemini']['report'])
+
+    def test_per_member_depth_and_grant(self):
+        self.gate.return_value=True
+        m.configure.set_copy_approval(self.root,'always')
+        self.once.return_value=False
+        self.assertTrue(self.run_copy(task='depth',deep='codex')['isError'])
+        self.once.assert_called_once()
+        self.once.return_value=True
+        for depth in ['codex','gemini',True]:
+            r=self.payload(self.run_copy(task='depth-'+str(depth),deep=depth))
+            self.assertEqual(r['failed'],[])
+        for bad in ('other',1,{},[]):
+            self.assertTrue(self.run_copy(deep=bad)['isError'])
+
+    def test_copy_client_failure_cools_only_failed_member(self):
+        self.assertTrue(self.run_single('cli-error')['isError'])
+        with patch.object(m.project_copy,'edit',wraps=m.project_copy.edit) as client:
+            one=self.payload(self.run_copy(task='available'))
+            self.assertEqual(one['cooldown'],['codex'])
+            self.assertEqual(list(one['answers']),['gemini'])
+            self.assertTrue(self.run_single('another')['isError'])
+            self.assertEqual(client.call_count,1)
+            with patch.object(m,'clock',return_value=m.time.monotonic()+301):
+                self.assertFalse(self.run_single('retry')['isError'])
 
     def test_native_folders_and_large_inputs(self):
         for index in range(11):
@@ -74,7 +192,9 @@ class Copies(unittest.TestCase):
 
     def test_client_must_finish_and_actual_changes_are_counted(self):
         self.assertTrue(self.run_single('interrupted')['isError'])
-        result=self.run_single('unchanged')
+        self.assertIn("冷却",str(self.run_single("unchanged")))
+        with patch.object(m,'clock',return_value=m.time.monotonic()+301):
+            result=self.run_single('unchanged')
         self.assertFalse(result['isError'],result)
         answer=json.loads(result['content'][0]['text'])['answers']['codex']
         self.assertEqual((answer['changed'],answer['diff']),(0,''))

@@ -16,6 +16,10 @@
 
 Before dispatch, return and retrieval, the plugin checks Cage readiness, critical isolation checks and live authorization. Unknown state stops the operation. With a persistent grant, file generation, deep review and forced recalculation require a separate Mac confirmation. If you opt in to unattended copies, an unintended dispatch can let both clients read an entire filtered project and execute tests. Never let desktop tools approve on your behalf. Revoking cannot recall a request already sent. Do not run the server directly in place of Cage.
 
+Keep the `follow` code in the original conversation. Following up calls an assistant again. Text continuations use only provider sessions mapped in plugin memory. External session IDs are rejected. A code cannot authenticate a chat or establish the project of a text-only request. File continuations check the original directory identity and scope, retaining file and line fingerprints and a short summary in memory. When switching reviewers, only change locations carry over.
+
+Project planning and review use the same grants as copy tasks. Codex uses a read-only profile with a sandbox check. Gemini uses plan mode, terminal sandboxing and tool restrictions. A changed copy invalidates that assistant’s review. If a system temporary directory fails the boundary check, install in a regular local directory and keep all checks enabled.
+
 A pending retrieval code is a temporary credential valid only in the same plugin process. Keep it out of other chats, files and issue reports. Retrieval returns the corresponding screened answer without a new assistant call or arbitrary file access. A late dispatch approval can still incur usage after the client times out.
 
 ## Network and desktop boundaries

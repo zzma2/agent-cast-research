@@ -39,7 +39,7 @@ Claude works alone by default. Invite help explicitly, for example “Bring in t
 
 **Control cost and retries**
 
-- Ordinary replies target roughly 200 Chinese characters unless your format or completeness requirements take priority. Routine Gemini consultations use `gemini-4-neon-medium`. Deep review and work-mode advice use `gemini-4-neon-high`. Codex follows CLI defaults for advice and uses high reasoning for `work` or explicit deep review. `copy` uses ordinary consultation settings and excludes `deep` and `fresh`. Ask for deep analysis to request `deep=true`. Independently opened clients use their own model settings.
+- Ordinary replies target roughly 200 Chinese characters unless your format or completeness requirements take priority. Routine Gemini consultations use `gemini-4-neon-medium`. Deep review and work-mode advice use `gemini-4-neon-high`. Codex follows CLI defaults for advice and uses high reasoning for `work` or explicit deep review. Copies use ordinary settings by default. Ask for deep reasoning for one assistant this turn (`deep="gemini"` or `deep="codex"`) or all selected assistants (`deep=true`). Deep requests require separate approval. Copies and follow-ups exclude `fresh`. Independently opened clients use their own model settings.
 - Each plugin process checks for successful consultations within the past three minutes per assistant, matching the question, assignment and depth. It retains fingerprints for duplicate checks and does not replay answers into other chats. If only one assistant succeeded, a repeated request skips that assistant. There is no automatic retry. Explicit recalculation can use `fresh=true`. `work` bypasses deduplication. Copy requests are checked separately using file digests. Restarting clears the check history.
 - The plugin verifies Cage readiness, isolation checks and plugin permissions. See [Plugin permissions](#plugin-permissions).
 - A slow request can return a temporary `pending` code. Ask Claude in the same chat to collect it with `agent_cast_result`. This retrieves the answer without a new model request. The code allows one successful retrieval within 15 minutes in that process. Wait if still pending. Reloading invalidates the code. If `ask` or `work` times out without a code, inspect the local `runs/chat-…/returned.json` before resending. Keep the run folder private.
@@ -67,13 +67,33 @@ The Claude Code tool is `mcp__computer__agent_cast`. Where available, type `/mcp
 
 Review the recipient, text and mode. `codex` or `gemini` targets one assistant. `both` uses one request for two. Use `ask` for advice and `work` only when explicitly requesting new source code. Limit the main task to 1,000 characters, each brief to 240 characters and the combined arguments excluding copy path lists to 3,800 bytes. Omit chat history, machine details, URLs, credentials and private paths. Screening can miss sensitive material.
 
-Claude coordinates and reviews in the same conversation. For `ask` and `work`, each local `runs/chat-…/` stores requests, answers, logs and `returned.json`. Separate `codex/` and `antigravity/` directories keep consultations away from project files. In work mode, only Codex can generate source in its new directory. Inspect it before applying anything. There is no automatic merge.
+Claude coordinates and reviews in the same conversation. For text-only consultations, planning, reviews and `work`, each local `runs/chat-…/` stores requests, answers, logs and `returned.json`. Separate `codex/` and `antigravity/` directories keep consultations away from project files. In work mode, only Codex can generate source in its new directory. Inspect it before applying anything. There is no automatic merge.
 
 The plugin requests local command, file and network permissions to run fixed clients. Its tool interface offers no general shell, arbitrary directory, desktop control, SSH or new listening port. Disable or uninstall it in Cage to stop use. Moving the checkout can break its local path binding.
 
 [Verification scope](#verification-scope) · [Server](../native/agent-cast/server.py) · [Cage plugins](https://claude-cage.com/docs/plugins/)
 
 For literature searches, use a search-capable client and request checkable sources. The consultation path may lack network access. The Codex terminal launched by this tool disables web search. Keep Claude’s browsing inside Cage.
+
+## Follow-ups and reviews
+
+Stay in the same Claude conversation in Cage. Name the assistant you want to hear from or invite others and let Claude divide the work. You decide whether to continue. Claude handles the tool arguments and codes.
+
+| Try saying | What happens |
+|---|---|
+| “Have both propose a design independently. Keep your own view private.” | `plan` shares the goal and constraints. Each assistant distinguishes evidence from assumptions and lists trade-offs. Start fresh for independent opinions |
+| “Ask Codex to check the design against the code. Leave files alone.” | `check` looks for factual errors, risks and gaps. Request a read-only copy only when files matter |
+| “Follow up with Gemini. Which control would it keep with half the sample size?” | Claude uses `follow` for that assistant alone |
+| “I applied the edits. Ask the other assistant to review what changed.” | A `review` after `copy` compares the original input with the saved project in the same scope. The new reviewer gets change locations without the previous assistant’s opinions |
+| “I fixed those issues. Have the reviewer recheck the fixes.” | `check` and `review` allow one recheck per initial review. Revisit the numbered findings and flag new material risks, then stop |
+
+**Collect or continue.** A `pending` code collects an existing result without another model call. A `follow` code starts a new paid or quota-consuming turn. The current plugin process keeps up to 16 sets of codes for 30 minutes. Each target can use its code once. Continue with the newest code. Expiry, a reload, missing session information or a review limit can end a thread. Choose whether to start over. There is no automatic retry.
+
+**Text only.** The default is `ask`. Planning and reviews can also use just the brief. Follow-ups resume the corresponding client session in the same mode. Long contexts can still cost tokens. Cast Meter counts cumulative session usage once against the latest round. Earlier rows may show Unknown.
+
+**With files.** [Register the project and select a shareable scope](#independent-project-copies). Planning and review return advice only. Keep the same project and relative scope and recompute individual file digests. The plugin builds a fresh copy using the previous brief, a short report and file fingerprints for context. Unsaved proposals do not carry over. Apply the edits you want before asking for a recheck. An incremental change review skips the model call when the files have not changed.
+
+**What gets compared.** With a prior snapshot, local fingerprints identify changed files and approximate line ranges, including projects without Git. Large files may have file-level hints only. Long lists are marked as partial. For a first review, describe what changed or have Claude check a Git diff inside Cage and pass only relative locations. The plugin runs no project Git commands on the host. Without a baseline, reviewers can only assess the current content.
 
 ## Independent project copies
 
@@ -89,7 +109,7 @@ Tell Claude what to achieve, what to leave untouched and how to check the work. 
 
 **Local execution.** Use Codex CLI with [filesystem permissions](https://developers.openai.com/codex/permissions) and Antigravity CLI with [terminal sandboxing](https://antigravity.google/docs/sandbox/?tab=cli). Only dispatch trusted code and tests. Codex checks that it can write in its copy and cannot read an adjacent marker. If startup fails, check client versions and the installation path. Keep sandboxing enabled. Flag tests that need unavailable dependencies or network access as unverified.
 
-If checksums, directory identity, permission or sync checks fail, verify the source version first. Do not resubmit automatically. Successful requests with the same recipient, task, brief, project and file digests are skipped for three minutes. Collecting a pending result rechecks the source. The plugin cleans temporary copies after the task and keeps only local session IDs for metering. External clients and providers may retain history.
+If checksums, directory identity, permission or sync checks fail, verify the source version first. Do not resubmit automatically. Successful requests with the same recipient, task, brief, project and file digests are skipped for three minutes. Collecting a pending result rechecks the source. The plugin cleans temporary copies after the task and keeps only local session IDs for metering. External clients and providers may retain history. After a copy client fails, that assistant cools down for five minutes in the current plugin process. Other approved assignments can proceed. No work is automatically retried or reassigned.
 
 ## Live activity
 
@@ -176,10 +196,10 @@ Cage asks before each call by default. To reduce interruptions, open **Plugins �
 
 | Action | With Always allow |
 |---|---|
-| Ordinary `ask` | Send the brief to the selected assistant or assistants after checks pass |
+| Text-only consultations, plans and reviews, including follow-ups | Send the brief to the selected assistant or assistants after checks pass |
 | `agent_cast_result` | Retrieve a result once with a valid code, without another model call |
-| Edit copies with `copy` | One extra prompt by default. You can opt out on this Mac as described below. |
-| Generate source files with `work`, use `deep=true` or recalculate with `fresh=true` | A separate Mac prompt must be accepted. Cancellation, no response within 90 seconds or a missing dialog stops dispatch |
+| Review or plan with project files, or edit with `copy` | One extra prompt by default. You can opt out on this Mac as described below. |
+| Generate source files with `work`, use `deep` or recalculate with `fresh=true` | A separate Mac prompt must be accepted. Cancellation, no response within 90 seconds or a missing dialog stops dispatch |
 | Change the project writer | You still hand off manually |
 
 **Optional unattended copies.** In the installation directory on the Mac, run `/usr/bin/python3 -I -B configure.py --copy-approval always`. This takes effect only with Always allow in Cage and persists across projects and sessions. Both clients can read eligible files, send content to their providers, edit copies and run local tests. Use only with trusted projects. Restore the extra prompt with `/usr/bin/python3 -I -B configure.py --copy-approval ask`. Switch back to Ask every time in Cage to restore all prompts. This leaves the local preference in place.

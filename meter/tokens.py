@@ -76,6 +76,7 @@ def get_gemini(session,date):
 def history(days=7):
     today=datetime.date.today()
     rows=[]
+    counted=set()
     for run in sorted((ROOT/'runs').iterdir(),reverse=True):
         match=re.fullmatch(r'(?:chat-)?(\d{8})-(\d{4})\d{2}-[\w-]+',run.name)
         if not match or not run.is_dir() or run.is_symlink():continue
@@ -90,8 +91,11 @@ def history(days=7):
             row[key]=None
             try:
                 session=json.loads(f.read_text())['session']
-                if isinstance(session,str) and ID.fullmatch(session):
+                # Both readers return lifetime session totals, including follow-up turns.
+                if isinstance(session,str) and ID.fullmatch(session) and (member,session) not in counted:
                     row[key]=reader(session,date)
+                    if row[key] is not None:
+                        counted.add((member,session))
             except (KeyError,IndexError,TypeError,OSError,ValueError,sqlite3.Error):pass
         if 'Codex' in row or 'Gemini' in row:rows.append(row)
     rows.sort(key=lambda r:(r['date'],r['time']),reverse=True)
