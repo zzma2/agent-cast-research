@@ -50,6 +50,29 @@ class PanelTests(unittest.TestCase):
         cage.assert_called_once()
         self.assertTrue(p.load(name)[1]['registered'])
         self.assertEqual((ui.desk()/'last').read_text(),name)
+    def test_new_local_leads_skip_registration(self):
+        with patch.object(p,'register',side_effect=AssertionError('unexpected registration')):
+            for who in ('codex','gemini'):
+                ui.dispatch(dict(action='create',name=who,owner=who))
+                f,d=p.load(who)
+                self.assertEqual(d['owner'],who)
+                self.assertFalse(d['registered'])
+                self.assertEqual((f/'WRITER.md').read_text(),p.writer(who))
+        self.assertEqual(self.view()['owner'],'claude')
+
+    def test_invalid_lead_never_creates_or_grants(self):
+        with patch.object(p,'register',side_effect=AssertionError()):
+            for owner in ('bad','',None,[]):
+                with self.assertRaises(p.Stop):ui.dispatch(dict(action='create',name='Bad',owner=owner))
+                self.assertFalse((p.BASE/'Bad').exists())
+
+    def test_terminal_lead_selection(self):
+        with patch.object(p,'register') as register:
+            for choice,who in [('2','codex'),('3','gemini'),('','claude')]:
+                with patch('builtins.input',side_effect=['n',who,choice,'y','']):p.menu()
+                self.assertEqual(p.load(who)[1]['owner'],who)
+            register.assert_called_once_with('claude')
+
     def test_manual_edit_and_clear(self):
         with patch.object(p.subprocess,'Popen') as client:
             self.submit('save')

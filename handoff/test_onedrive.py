@@ -52,6 +52,48 @@ class CloudTests(unittest.TestCase):
     def end(self,session):
         self.send('release',session=session,stopped=True)
 
+    def test_create_without_claude_or_cage(self):
+        with patch.object(p,'active',return_value=None),patch.object(p,'ready',side_effect=AssertionError()):
+            self.send('create',owner='codex')
+            row=self.send()
+            self.assertEqual(row['owner'],'codex')
+            self.assertFalse(row['bound'])
+            self.assertTrue(row['canBind'])
+            with self.assertRaises(p.Stop):self.start('claude')
+            session=self.send('desktop',who='codex',rev=row['rev'],unknown=True,memo='')['session']
+            self.assertEqual(self.open.call_args.args[-1],'codex')
+            self.end(session)
+        self.sync('B')
+        self.assertEqual(self.send()['owner'],'codex')
+        self.calls.assert_not_called()
+
+    def test_first_connect_and_reconnect(self):
+        self.folder.mkdir()
+        (self.folder/'AGENTS.md').write_text('existing')
+        self.assertTrue(self.send()['chooseOwner'])
+        self.send('connect',identity=p.identity(self.folder),owner='gemini')
+        self.assertEqual(self.send()['owner'],'gemini')
+        self.sync('B')
+        self.assertFalse(self.send()['chooseOwner'])
+        self.send('connect',identity=p.identity(self.folder),owner='claude')
+        self.assertEqual(self.send()['owner'],'gemini')
+        self.assertFalse(self.send()['bound'])
+        self.calls.assert_not_called()
+
+    def test_gemini_first_terminal_when_cage_is_unavailable(self):
+        self.send('create',owner='gemini')
+        with patch.object(p,'active',return_value=None),patch.object(p,'preflight'),patch.object(p.subprocess,'Popen') as proc:
+            row=self.send()
+            self.assertTrue(row['unknown'])
+            with self.assertRaises(p.Stop):self.send('launch',who='gemini',memo='',rev=row['rev'])
+            key=self.send('launch',who='gemini',memo='',rev=row['rev'],unknown=True)['key']
+            self.assertTrue((p.STATE/'.panel'/(key+'.command')).is_file())
+            proc.return_value.wait.return_value=0
+            panel.consume(key)
+            self.assertEqual(proc.call_args.args[0],p.command('gemini'))
+            self.assertFalse(p.load(self.name)[1]['claimed'])
+            self.calls.assert_not_called()
+
     def test_existing_projects_are_untouched(self):
         self.folder.mkdir()
         (self.folder/'draft.txt').write_text('draft')

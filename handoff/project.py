@@ -130,14 +130,19 @@ def writer(who,brief=''):
 def persist(folder,d):
     save(statefile(folder.name),json.dumps(d,ensure_ascii=False,indent=2)+'\n')
 
-def init(name):
+def verify_owner(owner):
+    if not isinstance(owner,str) or owner not in NAMES:raise Stop('请选择 Claude、Codex 或 Gemini。')
+    return owner
+
+def init(name,owner='claude'):
+    verify_owner(owner)
     with lock(name):
         folder=BASE/verify_name(name)
         if statefile(name).exists() or folder.exists() or folder.is_symlink():
             raise Stop('已存在同名项目，不会覆盖。')
         folder.mkdir(mode=0o700)
         validated(folder)
-        d=dict(identity=identity(folder),owner='claude',registered=False)
+        d=dict(identity=identity(folder),owner=owner,registered=False)
         if cloud():d.update(project_id=onedrive.nonce(),generation=onedrive.nonce(),claimed=False)
         for fn,body in {**TEMPLATES,'WRITER.md':writer_text(d)}.items():
             with (folder/fn).open('x',encoding='utf8') as f:f.write(body)
@@ -277,14 +282,15 @@ def needs_setup(name):
 def digest_rules(folder):
     return recovery.digest(readfile(folder,'AGENTS.md',65536))
 
-def connect(name,expected):
+def connect(name,expected,owner='claude'):
     """Attach one selected existing project, preserving all originals. Never grant Cage access."""
+    verify_owner(owner)
     if not cloud():raise Stop('仅限 OneDrive 项目。')
     with lock(name):
         f=validated(BASE/verify_name(name))
         if statefile(name).exists() or identity(f)!=expected:raise Stop('目录已变化，请刷新。')
         onedrive.ready(f,initial=True)
-        d=dict(identity=identity(f),registered=False,owner='claude')
+        d=dict(identity=identity(f),registered=False,owner=owner)
         scan(f,d)
         plans=dict(TEMPLATES)
         if (f/'AGENTS.md').exists():
@@ -548,6 +554,10 @@ def launch(name,who,*,expected=None,report=lambda event:None,unknown_ok=False,cl
             if input('确认已停止其他写入并继续？[y/N] ').strip().lower()!='y':return
         run_client(folder,d,who,fd,progress,report)
 
+def pick_owner():
+    choice=input('首任主持人：1 Claude（默认）  2 Codex  3 Gemini > ').strip() or '1'
+    return verify_owner({'1':'claude','2':'codex','3':'gemini'}.get(choice))
+
 def menu():
     directories()
     names=projects()
@@ -559,10 +569,12 @@ def menu():
     if value=='q':return
     if value=='n':
         name=verify_name(input('新建空白项目名称 > ').strip())
-        print('仅共享新建的 '+str(BASE/name)+'，不共享父目录。')
-        if input('在 Cage 登记这个项目？[y/N] ').lower()!='y':return
-        init(name)
-        register(name)
+        owner=pick_owner()
+        print('新建 '+str(BASE/name)+'，由 '+NAMES[owner]+' 主持。')
+        prompt='新建并仅向 Cage 登记该目录？' if owner=='claude' else '新建项目，不向 Cage 登记？'
+        if input(prompt+'[y/N] ').lower()!='y':return
+        init(name,owner)
+        if owner=='claude':register(name)
     else:
         value=value or '1'
         if not value.isdigit() or not 1<=int(value)<=len(names):raise Stop('请选择有效编号。')
@@ -570,7 +582,8 @@ def menu():
     if cloud() and needs_setup(name):
         folder=validated(BASE/name)
         if input('已核对已有文件及 AGENTS.md，确认接入项目且不覆盖原件？[y/N] ').lower()!='y':return
-        connect(name,identity(folder))
+        owner=pick_owner() if not (folder/'WRITER.md').exists() else 'claude'
+        connect(name,identity(folder),owner)
     folder,d=load(name)
     print('\n'+name+'  ·  当前写入者 '+NAMES[d['owner']])
     print(readfile(folder,'PROGRESS.md'))

@@ -11,8 +11,8 @@ cat > "$app/Contents/Info.plist" <<'EOF'
 <key>CFBundleName</key><string>三家额度</string>
 <key>CFBundleIdentifier</key><string>local.agentcast.quotameter</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>1.7</string>
-<key>CFBundleVersion</key><string>8</string>
+<key>CFBundleShortVersionString</key><string>1.8</string>
+<key>CFBundleVersion</key><string>9</string>
 <key>LSUIElement</key><true/>
 <key>NSHighResolutionCapable</key><true/>
 </dict></plist>

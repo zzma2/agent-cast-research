@@ -89,7 +89,8 @@ def names():
 def inspect(name):
     if p.needs_setup(name):
         folder=p.validated(p.BASE/name)
-        return dict(name=name,setup=True,identity=p.identity(folder),custom=(folder/'AGENTS.md').exists())
+        return dict(name=name,setup=True,identity=p.identity(folder),custom=(folder/'AGENTS.md').exists(),
+                    chooseOwner=not (folder/'WRITER.md').exists())
     folder,d=p.load(name)
     busy=False
     try:
@@ -147,13 +148,15 @@ def dispatch(req):
             return dict(name=name,projects=items,cloud=p.cloud(),problem=str(exc) if isinstance(exc,p.Stop) else '无法读取项目，请检查文件及权限。')
     p.verify_name(name)
     if action=='connect':
-        p.connect(name,req.get('identity'))
+        p.connect(name,req.get('identity'),req.get('owner','claude'))
         remember(name)
         return dict(ok=True)
     if action in ('create','bind'):
-        if action=='create':p.init(name)
+        owner=req.get('owner','claude')
+        if action=='create':p.init(name,owner)
         remember(name)
-        p.register(name,quiet=True,reviewed=req.get('rev') if action=='bind' else None)
+        if action=='bind':p.register(name,quiet=True,reviewed=req.get('rev'))
+        elif owner=='claude':p.register(name,quiet=True)
         return dict(ok=True)
     if action=='folder':
         folder=p.validated(p.BASE/name) if p.cloud() else p.load(name)[0]

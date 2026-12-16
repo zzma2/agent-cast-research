@@ -332,37 +332,65 @@ final class Handoff:NSObject,NSWindowDelegate,NSTextFieldDelegate {
             NSWorkspace.shared.open(URL(fileURLWithPath:path))
         }
     }
+    private weak var createButton:NSButton?
+    @objc private func changeLead(_ sender:NSSegmentedControl){
+        createButton?.title=sender.selectedSegment==0 ? "新建并登记到 Cage":"只新建项目"
+    }
+    private func projectPrompt(new:Bool,detail:String)->(String,String)?{
+        modal=true;defer{modal=false}
+        let a=NSAlert()
+        a.messageText=new ? "新建共享项目":"接入「"+current+"」？"
+        a.informativeText=detail
+        let button=a.addButton(withTitle:new ? "新建并登记到 Cage":"接入")
+        a.addButton(withTitle:"取消")
+        let area=NSView(frame:NSRect(x:0,y:0,width:326,height:new ? 78:34))
+        let n=NSTextField(frame:NSRect(x:0,y:48,width:326,height:26))
+        if new {
+            n.placeholderString="项目名称";area.addSubview(n);createButton=button
+        }
+        defer{createButton=nil}
+        let label=NSTextField(labelWithString:"主持人")
+        label.frame=NSRect(x:0,y:7,width:54,height:20);area.addSubview(label)
+        let lead=NSSegmentedControl(labels:names,trackingMode:.selectOne,target:self,action:#selector(changeLead(_:)))
+        lead.frame=NSRect(x:55,y:1,width:271,height:32);lead.selectedSegment=0
+        lead.setAccessibilityLabel("首任主持人");area.addSubview(lead)
+        a.accessoryView=area
+        if new{a.window.initialFirstResponder=n}
+        guard a.runModal() == .alertFirstButtonReturn, members.indices.contains(lead.selectedSegment) else{return nil}
+        return (new ? n.stringValue:current,members[lead.selectedSegment])
+    }
     @objc func newProject(){
         guard discardOK() else{return}
-        modal=true;defer{modal=false}
-        let a=NSAlert();a.messageText="新建共享项目"
-        a.informativeText=cloud ? "文件同步到 OneDrive。只向 Cage 登记这个新项目，登记成功后再放入文件。":"只向 Cage 登记「共享项目」下的这个新目录。登记成功后，点「打开目录」放入文件。"
-        let n=NSTextField(frame:NSRect(x:0,y:0,width:300,height:26));n.placeholderString="项目名称"
-        a.accessoryView=n;a.window.initialFirstResponder=n
-        a.addButton(withTitle:"新建并登记");a.addButton(withTitle:"取消")
-        if a.runModal() == .alertFirstButtonReturn {createOrBind("create",n.stringValue)}
+        let detail=(cloud ? "新项目保存在 OneDrive / Documents / Research。":"新项目保存在「共享项目」。")+"选 Claude 会将新目录登记到 Cage。选 Codex 或 Gemini 可直接开始，无需登记。"
+        if let (name,lead)=projectPrompt(new:true,detail:detail){createOrBind("create",name,lead:lead)}
     }
     @objc func rebind(){
         let detail=cloud ? "将允许本机 Cage 读写此 OneDrive 项目中的全部文件。请先点「打开目录」核对内容。不会共享上级目录。":"只会尝试绑定该项目的空白目录。"
         if confirm("登记「"+current+"」？",detail,"登记"){createOrBind("bind",current)}
     }
-    func createOrBind(_ action:String,_ name:String){
-        tell("正在登记…")
+    func createOrBind(_ action:String,_ name:String,lead:String="claude"){
+        let localOnly=action=="create" && lead != "claude"
+        tell(localOnly ? "正在新建项目…":"正在登记…")
         var req:Obj=["action":action,"name":name]
+        if action=="create"{req["owner"]=lead}
         if action=="bind" && cloud{req["rev"]=row["rev"]}
         update(req){[self] out in
             if let problem=out["problem"] as? String {
                 if dirty{tell(problem,.systemOrange)}else{load("",notice:problem)}
-            }else{load(name,notice:"已登记。点「打开目录」放入文件，或直接选择客户端。")}
+            }else{load(name,notice:localOnly ? "已创建，由 "+titleFor(lead)+" 主持。需要 Claude 时再登记到 Cage。":"已登记。点「打开目录」放入文件，或直接选择客户端。")}
         }
     }
     @objc func saveOnly(){submit("save")}
     @objc func openClient(){
         if setup {
             let detail=(row["custom"] as? Bool == true ? "请先核对已有 AGENTS.md，它将原样保留并由助手读取。":"")+"为这个目录初始化交接记录，随 OneDrive 同步。不会向 Cage 授权。"
-            guard confirm("接入「"+current+"」？",detail,"接入") else{return}
             let name=current
-            update(["action":"connect","name":name,"identity":row["identity"] ?? []]){[self] out in
+            var req:Obj=["action":"connect","name":name,"identity":row["identity"] ?? []]
+            if row["chooseOwner"] as? Bool==true {
+                guard let (_,lead)=projectPrompt(new:false,detail:detail) else{return}
+                req["owner"]=lead
+            }else if !confirm("接入「"+name+"」？",detail+"保留已同步的主持人。","接入"){return}
+            update(req){[self] out in
                 if let problem=out["problem"] as? String {tell(problem,.systemOrange);return}
                 load(name,notice:"已接入。需要使用 Claude 时，请核对目录并点「登记到 Cage」。")
             }
@@ -391,7 +419,8 @@ final class Handoff:NSObject,NSWindowDelegate,NSTextFieldDelegate {
             if action=="desktop"{load(name);return}
             if action=="save"{load(name,notice:"已保存到 PROGRESS.md，没有调用模型。",keep:true);return}
             guard let key=result["key"] as? String,key.count==32,key.allSatisfy({$0.isHexDigit}) else{tell(unavailable,.systemOrange);return}
-            let script=root.appendingPathComponent("var/handoff/.panel/"+key+".command")
+            let state=cloud ? "handoff-onedrive":"handoff"
+            let script=root.appendingPathComponent("var/"+state+"/.panel/"+key+".command")
             if NSWorkspace.shared.open(script) {
                 load(name,keep:true)
             } else {
