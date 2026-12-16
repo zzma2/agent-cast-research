@@ -146,8 +146,17 @@ def main():
     install.add_argument('--upgrade-plugin',action='store_true')
     parser.add_argument('--upgrade-project',metavar='NAME')
     parser.add_argument('--login-item',action='store_true')
+    parser.add_argument('--onedrive',action='store_true',help='Use OneDrive/Documents/Research on this Mac')
     args=parser.parse_args()
-    if not (args.install_plugin or args.upgrade_plugin or args.upgrade_project or args.login_item) or args.codex or args.agy:
+    if args.onedrive:
+        import sys
+        sys.path.insert(0,str(ROOT/'handoff'))
+        import onedrive
+        private_directory(ROOT/'var')
+        try:base=onedrive.configure(ROOT/'var'/'onedrive-root')
+        except onedrive.Stop as exc:raise ValueError(str(exc)) from None
+        print('已设置 OneDrive/Documents/Research。本机旧目录保留，未上传旧项目或授权 Cage。')
+    if not (args.install_plugin or args.upgrade_plugin or args.upgrade_project or args.login_item or args.onedrive) or args.codex or args.agy:
         setup_clients(ROOT,{'codex':args.codex,'agy':args.agy})
         print('已准备派活和额度配置，未调用模型。')
     if args.install_plugin or args.upgrade_plugin:

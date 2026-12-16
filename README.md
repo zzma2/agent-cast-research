@@ -52,7 +52,7 @@ Agent Cast 只发送确认过的任务文字，不自动上传项目。普通咨
 ## 在 Mac 上安装完整工作流
 
 1. 准备 Xcode Command Line Tools（含 Swift 和系统 Python）、[Cage](https://claude-cage.com/)、[Codex CLI](https://developers.openai.com/codex/cli/) 与 [Antigravity CLI](https://antigravity.google/docs/cli/overview)。在 Cage 内完成 Claude 登录，在本机分别登录另两家。请先确认 Cage 状态正常。不需要在 Mac 上登录 Claude。
-2. 仓库应放在自己拥有的独立目录，避免共享或云同步。接手工具会在**仓库旁边**创建「共享项目」目录。不要把仓库、父目录或主目录挂载到 Cage。同一套共享项目只用一份安装管理。
+2. 每台 Mac 独立安装，仓库和运行数据放在云盘外。默认使用仓库旁的「共享项目」。如需换机，可在每台 Mac 执行一次下方的 OneDrive 设置。不要把仓库、父目录或主目录挂载到 Cage。
 3. 在仓库根目录运行下面的命令。第一步会创建仅在本机使用的配置和客户端链接。找不到命令时，在第一条命令后追加 `--codex /实际路径/codex --agy /实际路径/agy`。
 
 ```sh
@@ -79,6 +79,19 @@ open ./三家额度.app
 **已有 1.1 或 1.2 版**，请先看[面板与项目规则升级步骤](docs/GUIDE.md#升级到按需协作)。升级后使用新对话，保留逐次确认。
 
 按需选择只在 Cage 内的 Claude 原生对话中生效。独立入口 `Agent Cast.command` 仍会调用两家，通常还会调用 Claude 两次。
+
+## 跨电脑接手
+
+两台 Mac 安装同一版本，登录同一 OneDrive。先结束已有接手并退出面板，在各自仓库运行一次。
+
+```sh
+/usr/bin/python3 -I -B configure.py --onedrive
+open ./三家额度.app
+```
+
+此后面板使用 **OneDrive / Documents / Research**。已有的一级项目直接从下拉框选择，点「接入项目」。使用 Claude 时再核对并登记该项目到本机 Cage。只需固定下载要使用的项目。原有本机目录不会自动上传。
+
+**换机前先结束接手，等两端同步完成，再在另一台电脑刷新。** 不能同时离线写入。详见[设置与限制](docs/GUIDE.md#项目目录与-onedrive)。
 
 ## 用菜单栏交接项目
 

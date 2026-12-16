@@ -54,15 +54,16 @@ def begin(folder,d,who,progress):
     inventory={}
     if p.active(folder) is True or p.check(folder,d,inventory)!=progress:raise p.Stop('项目占用或记录发生变化，请刷新。')
     previous,prior=d['owner'],d.get('brief','')
-    p.handoff(folder,d,who,progress,inventory)
+    p.handoff(folder,d,who,progress,inventory,claim=True)
     try:
-        if who=='claude' and (previous!=who or prior!=d.get('brief','')):p.preflight(folder,d,who)
+        p.confirm_claim(folder,d,progress)
+        if who=='claude' and (p.cloud() or previous!=who or prior!=d.get('brief','')):p.preflight(folder,d,who)
         d['desktop']={'id':secrets.token_hex(16),'who':who,'rev':p.revision(d,progress)}
         p.persist(folder,d)
         open_window(folder,d,who)
     except BaseException:
         d.pop('desktop',None)
-        if d['owner']!=previous or prior!=d.get('brief',''):p.switch(folder,d,previous,brief=prior)
+        if p.cloud() or d['owner']!=previous or prior!=d.get('brief',''):p.switch(folder,d,previous,brief=prior)
         else:p.persist(folder,d)
         raise
 
@@ -81,7 +82,10 @@ def release(folder,d,req):
         phase='updated' if p.revision(d,progress)!=session['rev'] else 'unchanged'
         if p.active(folder) is not True:
             p.handoff(folder,d,d['owner'],progress,inventory)
-    except (OSError,ValueError,p.Stop):phase='interrupted'
+        elif p.cloud():raise p.Stop('请先退出本项目的 Cage 终端。')
+    except (OSError,ValueError,p.Stop):
+        if p.cloud():raise
+        phase='interrupted'
     d.pop('desktop')
     p.persist(folder,d)
     return phase

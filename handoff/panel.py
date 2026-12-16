@@ -84,9 +84,12 @@ def consume(key):
         raise
 
 def names():
-    return [p.verify_name(f.stem) for f in sorted(p.STATE.glob('*.json'),key=lambda f:f.stat().st_mtime_ns,reverse=True)]
+    return p.projects()
 
 def inspect(name):
+    if p.needs_setup(name):
+        folder=p.validated(p.BASE/name)
+        return dict(name=name,setup=True,identity=p.identity(folder),custom=(folder/'AGENTS.md').exists())
     folder,d=p.load(name)
     busy=False
     try:
@@ -100,6 +103,8 @@ def inspect(name):
     try:
         progress=p.check(folder,d,inventory)
         auto=p.checkpoint(folder,d,progress,inventory)
+        if p.cloud() and not auto and d.get('brief','').startswith('自动记录') and d.get('prior_progress')==p.recovery.digest(progress):
+            auto=d['brief'].removesuffix(p.recovery.GUIDE).rstrip()
     except (OSError,p.Stop,ValueError) as e:
         if not session:raise
         progress=''
@@ -130,23 +135,29 @@ def dispatch(req):
     name=req.get('name','')
     if action=='view':
         items=names()
-        if not items:return dict(projects=[])
+        if not items:return dict(projects=[],cloud=p.cloud())
         last=desk()/'last'
         if not name and last.is_file():name=last.read_text()
         if name not in items:name=items[0]
         try:
             row=inspect(name)
             if req.get('remember'):remember(name)
-            return dict(projects=items,**row)
+            return dict(projects=items,cloud=p.cloud(),**row)
         except (p.Stop,KeyError,ValueError,OSError,subprocess.SubprocessError) as exc:
-            return dict(name=name,projects=items,problem=str(exc) if isinstance(exc,p.Stop) else '无法读取项目，请检查文件及权限。')
+            return dict(name=name,projects=items,cloud=p.cloud(),problem=str(exc) if isinstance(exc,p.Stop) else '无法读取项目，请检查文件及权限。')
     p.verify_name(name)
+    if action=='connect':
+        p.connect(name,req.get('identity'))
+        remember(name)
+        return dict(ok=True)
     if action in ('create','bind'):
         if action=='create':p.init(name)
         remember(name)
-        p.register(name,quiet=True)
+        p.register(name,quiet=True,reviewed=req.get('rev') if action=='bind' else None)
         return dict(ok=True)
-    if action=='folder':return dict(path=str(p.load(name)[0]))
+    if action=='folder':
+        folder=p.validated(p.BASE/name) if p.cloud() else p.load(name)[0]
+        return dict(path=str(folder))
     with p.lock(name):
         if action=='cancel':
             info=event(name)
@@ -162,6 +173,7 @@ def dispatch(req):
             return dict(ok=True)
         if action=='front':
             desktop.exact(d,req)
+            if p.cloud():p.check(folder,d)
             desktop.check(folder,d,d['owner'])
             desktop.open_window(folder,d,d['owner'])
             return dict(ok=True)
@@ -178,6 +190,9 @@ def dispatch(req):
         if action in ('desktop','launch') and who=='claude':
             if not d['registered'] or not p.registered(folder):raise p.Stop('请先在 Cage 确认项目绑定。')
             p.ready()
+        if p.cloud():
+            p.onedrive.ready(folder)
+            if p.check(folder,d)!=progress:raise p.Stop('同步记录已变化，请刷新。')
         result=p.updated(progress,req['memo'])
         if result!=progress:
             # Preserve the ordering of saved work before a memo changes the file's timestamps.

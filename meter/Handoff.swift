@@ -76,6 +76,8 @@ final class Handoff:NSObject,NSWindowDelegate,NSTextFieldDelegate {
     let closeCopy=NSButton(),startCopy=NSButton(),front=NSButton()
     let mode=NSSegmentedControl(labels:["桌面端","终端"],trackingMode:.selectOne,target:nil,action:nil)
     var modal=false
+    var cloud:Bool {row["cloud"] as? Bool == true}
+    var setup:Bool {row["setup"] as? Bool == true}
     var session:String {row["session"] as? String ?? ""}
     var held:Bool{!session.isEmpty}
     var desktop:Bool{mode.selectedSegment==0}
@@ -189,10 +191,11 @@ final class Handoff:NSObject,NSWindowDelegate,NSTextFieldDelegate {
     }
     func hint(){
         if let e=row["problem"] as? String {tell(e,.systemRed);return}
+        if setup {tell("请先确认原电脑已停止写入，项目已完整下载。接入不会自动授权 Cage。");return}
         guard valid else {tell("先新建一个项目。只会共享这个新建的目录。");return}
         if held {
             if let w=row["warning"] as? String,!w.isEmpty{tell(w,.systemOrange);return}
-            tell(desktopHint()+"\n保存并停止原任务后再结束接手。此操作不会关闭应用。")
+            tell(desktopHint()+(cloud ? "\n换电脑前结束接手，等 OneDrive 同步完成。":"\n保存并停止原任务后再结束接手。此操作不会关闭应用。"))
             return
         }
         if busy {
@@ -201,7 +204,7 @@ final class Handoff:NSObject,NSWindowDelegate,NSTextFieldDelegate {
                 "切换前，请在原会话粘贴收尾语并退出。若额度用完，直接退出后补写下一步。")
             tell(m,.secondaryLabelColor);return
         }
-        if selected=="claude" && !healthy{tell("请先在 Cage 解锁并检查项目绑定及网络。也可选择 Codex 或 Gemini。",.systemOrange);return}
+        if selected=="claude" && !healthy{tell(cloud && row["canBind"] as? Bool == true ? "使用 Claude 前，核对目录后点「登记到 Cage」。也可直接选 Codex 或 Gemini。":"请先在 Cage 解锁并检查项目绑定及网络。也可选择 Codex 或 Gemini。",.systemOrange);return}
         if unknown{tell("无法核实 Cage 是否占用。确认旧会话已停止写入后再继续。",.systemOrange);return}
         if phase=="failed"{tell(row["error"] as? String ?? "请核对客户端状态。",.systemOrange);return}
         if phase=="expired"{tell("终端未在 45 秒内打开，请重试。",.systemOrange);return}
@@ -209,7 +212,7 @@ final class Handoff:NSObject,NSWindowDelegate,NSTextFieldDelegate {
         if dirty && field.stringValue.isEmpty {tell("保存后将清空临时补记，保留进度正文。",.systemOrange);return}
         if phase=="unchanged" && !dirty{tell("上次会话未更新进度。额度中断时可在「下一步」补写一句。");return}
         if desktop{
-            tell(desktopHint()+"\n请先停止其他窗口的写入。")
+            tell(desktopHint()+(cloud ? "\n换机前请确认原电脑已结束接手，两端 OneDrive 已同步。":"\n请先停止其他窗口的写入。"))
             return
         }
         tell(selected=="gemini" ? "首次使用请自行审阅数据授权。打开后粘贴接手语，确认后再发送。" :
@@ -236,10 +239,10 @@ final class Handoff:NSObject,NSWindowDelegate,NSTextFieldDelegate {
         front.isHidden = !held;front.isEnabled = held && !loading && (ownerID != "claude" || healthy)
         bind.isHidden = held || row["canBind"] as? Bool != true;bind.isEnabled=free
         launch.title=busy ? "等待原会话退出" : (dirty ? "保存并":"")+(selected==ownerID ? "打开 ":"交给 ")+use
-        if !valid{launch.title="打开客户端"}
+        if !valid{launch.title=setup ? "接入项目":"打开客户端"}
         if held{launch.title="结束桌面接手"}
         launch.needsDisplay=true
-        launch.isEnabled=(held && !loading) || (free && ok && members.contains(selected) && (selected != "claude" || healthy))
+        launch.isEnabled=((held || setup) && !loading) || (free && ok && members.contains(selected) && (selected != "claude" || healthy))
         startCopy.isEnabled=valid;closeCopy.isEnabled=valid
     }
     func controlTextDidChange(_ obj:Notification){controls();hint()}
@@ -294,7 +297,7 @@ final class Handoff:NSObject,NSWindowDelegate,NSTextFieldDelegate {
         else if other{desc="Cage 终端占用"}
         else if let s=phaseText[phase]{desc=s+(!busy && !unknown ? "  ·  可接手":"")}
         let who=busy ? (row["who"] as? String ?? ownerID) : ownerID
-        owner.stringValue=valid ? (other ? "主写标记 "+fn:(busy ? titleFor(who):"主写 "+fn))+"   ·   "+desc : "等待选择项目"
+        owner.stringValue=(cloud ? "OneDrive  ·  ":"")+(valid ? (other ? "主写标记 "+fn:(busy ? titleFor(who):"主写 "+fn))+"   ·   "+desc : (setup ? "待接入":"等待选择项目"))
         status.stringValue = healthy ? "●   Cage 检查通过" : valid ? (row["bound"] as? Bool == true ? "Cage 未就绪":"Cage 未绑定"):""
         status.textColor=healthy ? .systemGreen:.systemOrange
         let ts=row["modified"] as? Double ?? 0
@@ -302,6 +305,7 @@ final class Handoff:NSObject,NSWindowDelegate,NSTextFieldDelegate {
         let initial=row["initial"] as? Bool == true
         var s=row["body"] as? String ?? ""
         if initial{s="尚未记录任务\n\n在下方写下一步，或直接打开客户端开始工作。\n接手时只读取已保存的进度和相关文件。"}
+        if setup{s="OneDrive / Documents / Research / "+current+"\n\n点「打开目录」核对项目，再点「接入项目」。不会覆盖已有文件。"}
         if s.hasPrefix("# 进度\n"){s=String(s.dropFirst("# 进度\n".count))}
         field.stringValue=row["memo"] as? String ?? ""
         next.stringValue=initial ? "接下来做什么" : "下一步补记（优先）"
@@ -332,18 +336,21 @@ final class Handoff:NSObject,NSWindowDelegate,NSTextFieldDelegate {
         guard discardOK() else{return}
         modal=true;defer{modal=false}
         let a=NSAlert();a.messageText="新建共享项目"
-        a.informativeText="只向 Cage 登记「共享项目」下的这个新目录。登记成功后，点「打开目录」放入文件。"
+        a.informativeText=cloud ? "文件同步到 OneDrive。只向 Cage 登记这个新项目，登记成功后再放入文件。":"只向 Cage 登记「共享项目」下的这个新目录。登记成功后，点「打开目录」放入文件。"
         let n=NSTextField(frame:NSRect(x:0,y:0,width:300,height:26));n.placeholderString="项目名称"
         a.accessoryView=n;a.window.initialFirstResponder=n
         a.addButton(withTitle:"新建并登记");a.addButton(withTitle:"取消")
         if a.runModal() == .alertFirstButtonReturn {createOrBind("create",n.stringValue)}
     }
     @objc func rebind(){
-        if confirm("登记「"+current+"」？","只会尝试绑定该项目的空白目录。","登记"){createOrBind("bind",current)}
+        let detail=cloud ? "将允许本机 Cage 读写此 OneDrive 项目中的全部文件。请先点「打开目录」核对内容。不会共享上级目录。":"只会尝试绑定该项目的空白目录。"
+        if confirm("登记「"+current+"」？",detail,"登记"){createOrBind("bind",current)}
     }
     func createOrBind(_ action:String,_ name:String){
         tell("正在登记…")
-        update(["action":action,"name":name]){[self] out in
+        var req:Obj=["action":action,"name":name]
+        if action=="bind" && cloud{req["rev"]=row["rev"]}
+        update(req){[self] out in
             if let problem=out["problem"] as? String {
                 if dirty{tell(problem,.systemOrange)}else{load("",notice:problem)}
             }else{load(name,notice:"已登记。点「打开目录」放入文件，或直接选择客户端。")}
@@ -351,11 +358,21 @@ final class Handoff:NSObject,NSWindowDelegate,NSTextFieldDelegate {
     }
     @objc func saveOnly(){submit("save")}
     @objc func openClient(){
+        if setup {
+            let detail=(row["custom"] as? Bool == true ? "请先核对已有 AGENTS.md，它将原样保留并由助手读取。":"")+"为这个目录初始化交接记录，随 OneDrive 同步。不会向 Cage 授权。"
+            guard confirm("接入「"+current+"」？",detail,"接入") else{return}
+            let name=current
+            update(["action":"connect","name":name,"identity":row["identity"] ?? []]){[self] out in
+                if let problem=out["problem"] as? String {tell(problem,.systemOrange);return}
+                load(name,notice:"已接入。需要使用 Claude 时，请核对目录并点「登记到 Cage」。")
+            }
+            return
+        }
         if !held{submit(desktop ? "desktop":"launch");return}
         guard confirm("结束「"+current+"」的桌面接手？","请先保存文件并停止 "+titleFor(ownerID)+" 中的任务。仅解除接手占用，不会关闭窗口或停止模型。","已停止写入，结束接手") else{return}
         update(["action":"release","name":current,"session":session,"stopped":true]){[self] out in
             if let s=out["problem"] as? String{tell(s,.systemOrange);return}
-            load(current)
+            load(current,notice:cloud ? "已结束接手。换机前请等两端 OneDrive 同步完成。":"")
         }
     }
     @objc func bringBack(){
