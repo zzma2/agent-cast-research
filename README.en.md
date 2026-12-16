@@ -15,7 +15,7 @@ These starting points draw on [Khazix’s collaboration guide](https://x.com/Kha
 | Assistant | Strengths | What to ask for |
 |---|---|---|
 | **Claude Code** inside Cage | Keeping track of the goal, breaking down problems and weighing evidence | Synthesize papers or requirements, plan experiments, coordinate reviews, verify results and design figures |
-| **Codex** on the Mac | Implementation, debugging and spotting edge cases | Audit a scoring function, fix code and add tests in a copy. Run experiments directly after a handoff |
+| **Codex** on the Mac | Implementation, debugging and spotting edge cases | Audit a scoring function, fix code, add tests and run them offline in a copy |
 | **Gemini** on the Mac via Antigravity | Independent design and writing | Propose controls, compare architectures, draft a paper section, a reviewer response or product documentation |
 
 ### Ask in the Claude conversation
@@ -30,14 +30,14 @@ These starting points draw on [Khazix’s collaboration guide](https://x.com/Kha
 
 **Put the plan into practice.** With a single project folder registered in Cage and open for Claude to edit, continue in the same chat.
 
-> Use independent copies for the design we chose. Have Codex fix retries and add a regression test while Gemini updates the retry section in the API docs. Send each only the files they need. Check that both changes agree, verify them inside Cage and then apply them. Tell me which tests passed and what remains untested.
+> Use the design we chose. Have Codex inspect `src/` and `tests/` in one copy, fix retries, add a regression test and run it. In parallel, have Gemini update the retry instructions in `docs/` in another copy. Check that the code and docs agree. Rerun the key tests before applying the changes. Flag anything unverified.
 
 <picture>
   <source media="(max-width: 670px)" srcset="docs/workflow-mobile.en.svg">
   <img src="docs/workflow.en.svg" width="1060" alt="Claude plans and verifies inside Cage. Agent Cast sends a brief to Codex or Gemini on the Mac and returns replies to the original conversation. Stop editing before the next assistant takes over the same folder.">
 </picture>
 
-**Keep everyday work in Claude.** A consultation sends a short brief. For edits, Claude can choose independent copies. Each assistant receives only the contents of its assigned files. The plugin applies edits to separate temporary copies and returns diffs to Claude. To review first, say “Show me the diffs and leave the originals unchanged.”
+**Keep everyday work in Claude.** For advice, Claude sends a short brief. For hands-on work, Codex and Gemini each get a temporary copy on the Mac. They find relevant files, edit them and check their work. Claude reviews the actual diffs and short reports. To review first, say “Show me the diffs and leave the originals unchanged.”
 
 **Use [Project Handoff](#hand-off-a-project) to change who works directly in the folder.** For instance, Codex can open the repository, edit the code and run experiments, or Gemini can take over writing when Claude runs out of quota. Any of the three can lead a project. Only Claude inside Cage can dispatch work through the native chat plugin.
 
@@ -102,12 +102,12 @@ Check the recipient and summary in Cage, then approve this request. **Look for a
 ### Your first edit in a copy
 
 1. Open a project bound to a single folder in Cage, or create one in [Cast Meter](#hand-off-a-project) with Claude as lead. For managed projects, Claude must be the current writer. For cross-Mac projects, open a Claude handoff session on this Mac first.
-2. Pick a small file you can share with the provider, such as an existing `draft.md`. Ask Claude Code “Have Gemini shorten the opening paragraph of draft.md in a copy. Keep the facts intact and show me the diff first.” Substitute your filename.
-3. Check the project, recipients and file list in the approval prompt. Claude computes the checksums. Each selected file goes to its assigned provider **in full**. After reviewing, say “Apply this revision to the original.” You can also specify acceptance criteria upfront.
+2. In Claude Code, say “Have Codex find and fix this issue in a copy of `src/` and run the relevant offline tests. Have Gemini update the instructions in a copy of `docs/`. Show me both diffs first.” Substitute your paths and issue. For a single draft, just ask “Have Gemini shorten the first paragraph of `draft.md` in a copy.”
+3. Check the project, recipients and paths in the prompt. Each client gets eligible source and text files under its assigned paths. It can read them as needed and run local tests. Select only trusted material you can share with that service. Once the results arrive, try “Rerun the key tests and apply these edits if they pass.”
 
-Each request supports up to six UTF-8 text files and 24,000 bytes of existing content in total. Assign separate files to each recipient, including at least one existing file per assistant. The Mac plugin never runs returned code. Ask Claude to review and run tests inside Cage before accepting a change. [Limits and troubleshooting](docs/GUIDE.en.md#independent-project-copies)
+Give each assistant a separate scope. There is no file count or individual file quota. A 128 MiB memory guard applies to the combined input snapshot. The plugin never merges automatically. Collect long diffs in parts without rerunning the task. [Scope, sandbox requirements and troubleshooting](docs/GUIDE.en.md#independent-project-copies)
 
-Upgrading from a previous version? Update the checkout in place and run `/usr/bin/python3 -I -B configure.py --upgrade-plugin`. In Cage, reload plugins. Under **Agent Cast → Tools**, confirm the `agent_cast` description mentions `copy`, then open a fresh Claude Code session. If an older project still requires text briefs only, check the [project upgrade instructions](docs/GUIDE.en.md#updates-and-maintenance).
+Upgrading? Update the checkout in place and run `/usr/bin/python3 -I -B configure.py --upgrade-plugin`. Reload plugins in Cage. Under **Agent Cast → Tools**, look for “运行离线测试” (run offline tests) in the `agent_cast` description, then open a fresh Claude Code session. If your project still requires text briefs or individual files only, see [updating project rules](docs/GUIDE.en.md#updates-and-maintenance).
 
 ### Common tasks
 

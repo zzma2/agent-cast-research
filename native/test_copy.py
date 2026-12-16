@@ -52,6 +52,72 @@ class Copies(unittest.TestCase):
     def run_copy(self,**changes):
         return m.invoke('agent_cast',dict(self.args,**changes))
 
+    def test_native_folders_and_large_inputs(self):
+        for index in range(11):
+            (self.project/'lib'/('part%d.py'%index)).write_text('# sample\n'*4400)
+        (self.project/'lib'/'.env').write_text('never')
+        (self.project/'lib'/'AGENTS.md').write_text('never')
+        (self.project/'lib'/'raw.csv').write_text('never')
+        (self.project/'paper').mkdir()
+        (self.project/'draft.md').rename(self.project/'paper'/'draft.md')
+        data=self.run_copy(codex_files=['lib/'],gemini_files=['paper/'])
+        self.assertFalse(data['isError'],data)
+        out=json.loads(data['content'][0]['text'])
+        self.assertEqual(out['failed'],[])
+        self.assertIn('+    return 2',out['answers']['codex']['diff'])
+        self.assertIn('Reviewed.',out['answers']['gemini']['diff'])
+        self.assertIn('test_value.py',out['answers']['codex']['diff'])
+        self.assertIn('test',out['answers']['codex']['report'])
+        self.assertNotIn('sample',str(data))
+        self.assertFalse((self.project/'lib/test_value.py').exists())
+        self.assertTrue(self.run_copy(codex_files=['lib/'],gemini_files=['paper/'])['isError'])
+
+    def test_client_must_finish_and_actual_changes_are_counted(self):
+        self.assertTrue(self.run_single('interrupted')['isError'])
+        result=self.run_single('unchanged')
+        self.assertFalse(result['isError'],result)
+        answer=json.loads(result['content'][0]['text'])['answers']['codex']
+        self.assertEqual((answer['changed'],answer['diff']),(0,''))
+        self.assertIn('未修改',answer['report'])
+
+    def test_crlf_across_chunk_boundaries(self):
+        value='x'*2047+'\r\nnext\r\n'
+        (self.project/'lib/crlf.py').write_bytes(value.encode())
+        self.assertFalse(self.run_single('line endings')['isError'])
+
+    def test_nested_link_and_conflicting_scopes(self):
+        (self.project/'lib'/'link.py').symlink_to('../draft.md')
+        for path in ('../','/var/','lib/../','lib/','./lib/','lib//','.git/'):
+            self.assertTrue(self.run_copy(codex_files=[path])['isError'])
+        (self.project/'lib'/'link.py').unlink()
+        self.assertTrue(self.run_copy(codex_files=['lib/'],gemini_files=['lib/'])['isError'])
+        self.assertTrue(self.run_copy(codex_files=['lib/'],gemini_files=[entry(self.project,'lib/util.py')])['isError'])
+
+    def test_reject_cli_edits_outside_scope(self):
+        for case in ['escape','link','address','delete','secret']:
+            self.assertTrue(self.run_single(case)['isError'],case)
+            self.assertFalse(m.RECENT)
+            self.assertEqual((self.project/'lib/util.py').read_text(),'def value():\n    return 1\n')
+
+    def run_single(self,case):
+        single=dict(self.args,target='codex',task=case,codex_files=['lib/'])
+        del single['gemini_files']
+        return m.invoke('agent_cast',single)
+
+    def test_large_diff_can_be_collected_without_redispatch(self):
+        r=self.run_single('large')
+        self.assertFalse(r['isError'],r)
+        data=json.loads(r['content'][0]['text'])
+        full=data['answers']['codex']['diff']
+        self.assertIn('pending',data)
+        with patch.object(m.project_copy,'edit',side_effect=AssertionError):
+            while data.get('pending'):
+                r=m.invoke('agent_cast_result',dict(pending=data['pending']))
+                data=json.loads(r['content'][0]['text'])
+                full+=data['answers']['codex']['diff']
+        self.assertIn('+line 4999',full)
+        self.assertFalse(m.PENDING)
+
     def test_both_and_no_original_write(self):
         before={f:f.read_bytes() for f in self.project.rglob('*') if f.is_file()}
         result=self.run_copy()
@@ -85,7 +151,7 @@ class Copies(unittest.TestCase):
                 self.assertNotIn('return 1',f.read_text())
 
     def test_refuse_wrong_project_or_manifest(self):
-        with patch.object(m.team,'worker') as worker:
+        with patch.object(m.project_copy.native_workers,'launch') as worker:
             for args in [dict(project='../Demo'),dict(project='Other'),dict(mode='ask'),dict(mode='work'),
                          dict(codex_files=['new  new.py']),dict(codex_files=['0'*64+'  lib/util.py']),
                          dict(codex_files=self.args['gemini_files']),dict(codex_files='abc'),
@@ -98,7 +164,7 @@ class Copies(unittest.TestCase):
             worker.assert_not_called()
 
     def test_no_unauthorized_reads_or_sends(self):
-        with patch.object(m.team,'worker') as worker:
+        with patch.object(m.project_copy.native_workers,'launch') as worker:
             self.gate.return_value=True
             self.once.return_value=False
             self.assertTrue(self.run_copy()['isError'])
@@ -111,10 +177,10 @@ class Copies(unittest.TestCase):
             self.assertTrue(self.run_copy()['isError'])
             worker.assert_not_called()
 
-    def test_exclude_links_private_and_oversize(self):
-        with patch.object(m.team,'worker') as worker:
+    def test_exclude_links_private_and_binary(self):
+        with patch.object(m.project_copy.native_workers,'launch') as worker:
             f=self.project/'draft.md'
-            for text in (EXAMPLE_IP,str(Path('/','Users','example','x')),'::1','what is my IP','api_key=secret','a'*40000,'\x00'):
+            for text in (EXAMPLE_IP,str(Path('/','Users','example','x')),'::1','what is my IP','api_key=secret','\x01'*40000,'\x00'):
                 f.write_text(text)
                 self.assertTrue(self.run_copy(gemini_files=[entry(self.project,'draft.md')])['isError'])
             f.unlink()
@@ -127,17 +193,14 @@ class Copies(unittest.TestCase):
             self.assertTrue(self.run_copy(codex_files=[entry(self.project,'src/util.py')])['isError'])
             worker.assert_not_called()
 
-    def test_literal_edits_no_ambiguous_or_unlisted_writes(self):
-        edit=m.project_copy.apply_edits
-        f={'doc.md':'aaa\nabc\ndef\n','readme.txt':None}
-        ok=dict(path='doc.md',old='abc',new='edited')
-        for changes in ([dict(ok,path='../src.py')],[dict(ok,old='')],[dict(ok,old='aa')],
-                        [ok,dict(ok,old='bc')],[dict(ok,new='ip '+EXAMPLE_IP)],[dict(ok,new='\x00')],
-                        [dict(ok,old=f['doc.md'],new='')]):
-            with self.assertRaises((ValueError,p.Stop)):
-                edit(f,changes,m.clean)
-        self.assertEqual(edit(f,[ok],m.clean)['doc.md'],'aaa\nedited\ndef\n')
-        self.assertEqual(f['doc.md'],'aaa\nabc\ndef\n')
+    def test_unlisted_writes_and_untrusted_reports(self):
+        def tamper(member,tree,*args):
+            (tree/'unlisted.txt').write_text('unexpected')
+            return None,'edited',0
+        with patch.object(m.project_copy.native_workers,'launch',side_effect=tamper):
+            self.assertTrue(self.run_copy()['isError'])
+        self.assertFalse((self.project/'unlisted.txt').exists())
+        self.assertFalse(m.RECENT)
 
     def test_managed_owner_and_single_target(self):
         with patch.object(p,'BASE',self.base):
@@ -152,7 +215,7 @@ class Copies(unittest.TestCase):
             self.assertFalse(m.invoke('agent_cast',single)['isError'])
             m.RECENT.clear()
             p.switch(f,d,'codex')
-            with patch.object(m.team,'worker') as worker:
+            with patch.object(m.project_copy.native_workers,'launch') as worker:
                 self.assertTrue(m.invoke('agent_cast',single)['isError'])
                 worker.assert_not_called()
 
@@ -191,7 +254,7 @@ class Copies(unittest.TestCase):
         g=json.loads(cfg.read_text())
         g['groups']*=2
         cfg.write_text(json.dumps(g))
-        with patch.object(m.team,'worker') as worker:
+        with patch.object(m.project_copy.native_workers,'launch') as worker:
             self.assertTrue(self.run_copy()['isError'])
             self.grant()
             g=json.loads(cfg.read_text())
@@ -204,10 +267,12 @@ class Copies(unittest.TestCase):
         tool=m.rpc(dict(method='tools/list'))['tools'][0]
         self.assertIn('copy',tool['inputSchema']['properties']['mode']['enum'])
         self.assertIn('sha256sum',p.TEMPLATES['CLAUDE.md'])
+        self.assertIn('子目录',p.TEMPLATES['CLAUDE.md'])
+        self.assertNotIn('maxItems',tool['inputSchema']['properties']['codex_files'])
         cfg=json.loads(m.team.CONFIG.read_text())
         cfg['members']['antigravity']['cmd'].remove('--sandbox')
         m.team.CONFIG.write_text(json.dumps(cfg))
-        with patch.object(m.team,'worker') as worker:
+        with patch.object(m.project_copy.native_workers,'launch') as worker:
             self.assertTrue(self.run_copy()['isError'])
             worker.assert_not_called()
 
@@ -218,8 +283,8 @@ class Copies(unittest.TestCase):
             if phase=='post':
                 def change(*args,**kw):
                     (self.project/'draft.md').write_text('Changed elsewhere\n')
-                    return dict(result='{}',receipt='abcdefgh')
-                with patch.object(m.team,'worker',side_effect=change):
+                    return None,'edited',0
+                with patch.object(m.project_copy.native_workers,'launch',side_effect=change):
                     self.assertTrue(self.run_copy()['isError'])
                 (self.project/'draft.md').write_text('Draft only.\n')
             else:

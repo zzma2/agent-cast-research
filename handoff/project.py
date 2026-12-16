@@ -65,6 +65,14 @@ codex 适合代码和实验验证，gemini 适合方案和写作。ask 只发必
 仅明确要求才用 work 新建独立源码、deep 深度分析、fresh 重算。复用已有结果，拒绝或失败不重试、不绕行。只有换人直接操作原项目才需要手动接手。
 """
 
+V14_TEMPLATES = dict(TEMPLATES)
+TEMPLATES["CLAUDE.md"] = """@AGENTS.md
+
+你是隔离环境中的 Claude，主持、核验并写回。按用户指定范围办，不把一次安排当惯例。用户要求独立完成时不派活。未指定就优先自己做，有明确收益再调用 agent_cast。默认逐次确认，始终允许仅免普通咨询和领取。
+咨询用 ask，只发必要摘要。让 codex 在独立副本自行检查代码、修改、运行离线测试。让 gemini 设计方案、修订文稿。要执行任务用 copy，选获准外发的最小子目录如 src/，单文件才用 sha256sum，只有用户明确允许整个项目才选 ./。不要传机密、原始数据、身份或环境信息。只在需要两家且分工独立时用 both，范围不能重叠。
+仅明确要求才用 work 从零生成小段源码、deep 深度分析、fresh 重算。复用结果，拒绝或失败不重试、不绕行。领取码只用于领取。核对差异、原件状态和测试证据，按用户要求写回。报告失败和未验证项。换人直接操作原项目才需手动接手。
+"""
+
 def verify_name(name):
     if not isinstance(name,str) or not re.fullmatch(r'[a-zA-Z0-9\u4e00-\u9fff][a-zA-Z0-9\u4e00-\u9fff _-]{0,39}',name) or name.strip()!=name:
         raise Stop('项目名限中文、字母、数字、空格、下划线和短横线，不能是路径。')
@@ -272,7 +280,7 @@ def scan(folder,d,inventory=None):
 def check(folder,d,inventory=None):
     scan(folder,d,inventory)
     custom=cloud() and d.get('existing_rules')
-    choices=[TEMPLATES,V13_TEMPLATES,PREVIOUS_TEMPLATES]
+    choices=[TEMPLATES,V14_TEMPLATES,V13_TEMPLATES,PREVIOUS_TEMPLATES]
     for file in ['AGENTS.md','CLAUDE.md','GEMINI.md']:
         if custom:
             if file=='AGENTS.md':
@@ -356,7 +364,7 @@ def upgrade_rules(name):
         for filename,digest in hashes.items():
             text=readfile(folder,filename)
             if text==TEMPLATES[filename]:continue
-            if text not in (PREVIOUS_TEMPLATES[filename], V13_TEMPLATES[filename]) and hashlib.sha256(text.encode()).hexdigest() not in digest:
+            if text not in (PREVIOUS_TEMPLATES[filename], V13_TEMPLATES[filename], V14_TEMPLATES[filename]) and hashlib.sha256(text.encode()).hexdigest() not in digest:
                 raise Stop('现有规则有自定义修改，未升级。')
             old[filename]=text
         changed=[]

@@ -1,8 +1,8 @@
 {
   "name": "agent-cast",
   "displayName": "Agent Cast",
-  "version": "1.4.0",
-  "description": "Claude 按需选择 Codex 或 Gemini，默认逐次确认。始终允许仅免普通咨询和领取，副本派活、生成源码、深度分析及重算另行确认。",
+  "version": "1.5.0",
+  "description": "Claude 按需选择 Codex 或 Gemini，默认逐次确认。始终允许仅免普通咨询和领取，独立副本读写与离线测试、生成源码、深度分析及重算另行确认。",
   "engines": {"cage": ">=0.2.0"},
   "kind": "host",
   "platforms": ["darwin"],

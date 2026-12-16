@@ -1,21 +1,48 @@
-"""Fake Codex/Antigravity for offline native copy integration tests."""
-import json, re, sys
+"""Offline native CLI fixture. Reads its own copy, modifies it and executes a test."""
+import json, os, re, subprocess, sys
 from pathlib import Path
 
+args=sys.argv[2:]
 codex=sys.argv[1]=='codex'
-text=sys.stdin.read() if codex else sys.argv[sys.argv.index('-p')+1]
+if args[0]=='sandbox':
+    assert 'cast' in args and 'permissions.cast.network.enabled=false' in args
+    print('restricted')
+    sys.exit()
+text=sys.stdin.read() if codex else args[args.index('-p')+1]
 assert 'Never share' not in text and str(Path.cwd()) not in text
-assert ('Draft only.' in text)!=codex
-assert ('return 1' in text)==codex
+assert 'Draft only.' not in text and 'return 1' not in text
+assert not (Path('extra.md').exists() or Path('lib/.env').exists() or Path('lib/raw.csv').exists())
+assert not Path('lib/AGENTS.md').exists()
+assert not os.environ.get('GH_TOKEN')
 ticket=re.search('回执 ([0-9a-f]{8})',text)[1]
-edits=([dict(path='lib/util.py',old='return 1',new='return 2'),
-        dict(path='test_value.py',old='',new='from lib.util import value\nassert value()==2\n')] if codex
-       else [dict(path='draft.md',old='Draft only.',new='Reviewed.')])
-reply=json.dumps(dict(receipt=ticket,edits=edits))
 if codex:
-    assert 'sandbox_mode="read-only"' in sys.argv
-    print('sandbox: read-only',file=sys.stderr)
-    print('session id: offline-codex',file=sys.stderr)
-    print(reply)
+    assert '--ignore-user-config' in args and 'permissions.cast.network.enabled=false' in args
+    assert not Path('draft.md').exists() and not Path('paper').exists()
+    source=Path('lib/util.py')
+    assert 'return 1' in source.read_text()
+    source.write_text(source.read_text().replace('return 1','return 2'))
+    if '"unchanged"' in text:source.write_text('def value():\n    return 1\n')
+    elif '"escape"' in text:Path('unassigned.md').write_text('unassigned')
+    elif '"link"' in text:Path('lib/linked.py').symlink_to('util.py')
+    elif '"delete"' in text:source.unlink()
+    elif '"secret"' in text:Path('lib/.env').write_text('secret')
+    elif '"address"' in text:source.write_text('::1')
+    elif '"large"' in text:Path('lib/big.md').write_text(''.join('line %s\n'%i for i in range(5000)))
+    else:
+        test=Path('test_value.py') if 'test_value.py' in text else Path('lib/test_value.py')
+        test.write_text("from lib.util import value\nassert value()==2\n")
+        subprocess.run([sys.executable,'-B','-c',test.read_text()],check=True)
+    assert 'project_doc_max_bytes=0' in args
+    assert any('bin/codex"="read"' in a for a in args)
+    print(json.dumps(dict(type="thread.started",thread_id="fixture-codex")))
+    print(json.dumps(dict(type="item.completed",item=dict(type='command_execution'))))
+    print(json.dumps(dict(type="item.completed",item=dict(type='agent_message',text='test '+ticket))))
+    if '"interrupted"' not in text:print(json.dumps(dict(type="turn.completed")))
 else:
-    print(json.dumps(dict(conversation_id='offline-gemini',response=reply)))
+    assert '--sandbox' in args and 'accept-edits' in args and 'auto' not in args
+    assert not Path('lib').exists()
+    f=next(Path.cwd().rglob('draft.md'))
+    assert f.read_text()=='Draft only.\n'
+    f.write_text('Reviewed.\n')
+    print('CLI ready')
+    print(json.dumps(dict(conversation_id='fixture-gemini',response='Edited '+ticket)))
