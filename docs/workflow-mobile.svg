@@ -19,7 +19,7 @@
       <path d="M3 7V5a5 5 0 0 1 10 0v2M8 12v3"/>
     </g>
     <text x="92" y="92" class="name" style="fill:#963f19">Cage 隔离环境 · Claude</text>
-    <text x="210" y="123" text-anchor="middle">拆解任务，核验结果</text>
+    <text x="210" y="123" text-anchor="middle">整体规划、图表设计</text>
 
     <g class="line">
       <path d="M72 149V192M66 186L72 192L78 186" stroke="#315cbd"/>
@@ -39,9 +39,9 @@
     <rect x="214" y="314" width="172" height="87" rx="11" fill="#fff" stroke="#bdb9ed" stroke-width="1.5"/>
     <g text-anchor="middle">
       <text x="120" y="351" class="name" style="fill:#006b5e">Codex</text>
-      <text x="120" y="381">写脚本、审查代码</text>
+      <text x="120" y="381">实验代码、查漏补缺</text>
       <text x="300" y="351" class="name" style="fill:#5a49ab">Gemini</text>
-      <text x="300" y="381">独立提方案、找遗漏</text>
+      <text x="300" y="381">方案设计、文稿写作</text>
     </g>
   </g>
   <g id="handoff">

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1060" height="666" viewBox="0 0 1060 666" role="img" aria-labelledby="title desc" lang="zh-CN">
   <title id="title">在 Claude 原对话里协作，或让另一家接手同一项目</title>
-  <desc id="desc">Cage 内的 Claude 拆解任务。用户确认后，Agent Cast 将任务发给本机的 Codex 或 Gemini，再把结果送回 Claude。若需交接，先停止原任务写入，再通过菜单栏选择一位助手，核对同一项目目录并发送接手语。文件和进度留在项目中，聊天记录不随项目转交。</desc>
+  <desc id="desc">Cage 内的 Claude 负责规划和图表设计。用户确认后，Agent Cast 将任务发给本机的 Codex 或 Gemini，再把结果送回 Claude。若需交接，先停止原任务写入，再通过菜单栏选择一位助手，核对同一项目目录并发送接手语。文件和进度留在项目中，聊天记录不随项目转交。</desc>
   <style>
     text { font-family: "Helvetica Neue", Arial, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; fill: #172b45; font-size: 22px }
     .head { font-weight: 700; font-size: 31px }
@@ -36,7 +36,7 @@
         <path d="M-16 -11H16M-16 0H6M-16 11H0M5 11l5 5 10-13" stroke-width="3.8"/>
       </g>
       <text x="169" y="280" text-anchor="middle" class="name" style="fill:#943e1a;font-size:36px">Claude</text>
-      <text x="169" y="323" text-anchor="middle" class="sub">拆解任务，核验结果</text>
+      <text x="169" y="323" text-anchor="middle" class="sub">整体规划、图表设计</text>
     </g>
 
     <g id="host">
@@ -66,7 +66,7 @@
           <path d="M-8 -7L-16 0 -8 7M8 -7L16 0 8 7M3 -11L-3 11"/>
         </g>
         <text x="836" y="190" class="name" style="fill:#006b5e">Codex</text>
-        <text x="878" y="224" text-anchor="middle" class="sub">写脚本、审查代码</text>
+        <text x="878" y="224" text-anchor="middle" class="sub">实验代码、查漏补缺</text>
       </g>
       <g id="gemini">
         <rect x="752" y="260" width="252" height="92" rx="14" fill="#fff" stroke="#bdb9ed" stroke-width="2"/>
@@ -74,7 +74,7 @@
           <path d="M0 -14Q2 -2 14 0Q2 2 0 14Q-2 2 -14 0Q-2 -2 0 -14Z"/>
         </g>
         <text x="833" y="300" class="name" style="fill:#5a49ab">Gemini</text>
-        <text x="878" y="334" text-anchor="middle" class="sub">独立提方案、找遗漏</text>
+        <text x="878" y="334" text-anchor="middle" class="sub">方案设计、文稿写作</text>
       </g>
     </g>
     <g id="round-trip">
@@ -93,7 +93,7 @@
       <path d="M11 18H25M20 13L25 18 20 23"/>
     </g>
     <text x="85" y="458" class="head">项目交接</text>
-    <text x="238" y="457" class="sub">Claude 额度用完时，从菜单栏打开「额度 → 项目接手」</text>
+    <text x="238" y="457" class="sub">需要换人操作项目时，从菜单栏打开「额度 → 项目接手」</text>
     <g class="wire" stroke="#81b2ad">
       <path d="M209 516H489M479 508L489 516 479 524M571 516H851M841 508L851 516 841 524"/>
     </g>
