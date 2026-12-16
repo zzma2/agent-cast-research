@@ -1,8 +1,8 @@
 # 详细操作
 
-以下是 macOS 参考环境的操作说明。请在仓库根目录运行命令。客户端版本、账号和模型选择可能不同。
+**日常从 Cage 内的 Claude 原生对话开始。** 只有 Claude 在 Cage 中运行。Agent Cast 会把你确认的任务发给 Mac 本机的 Codex 或 Gemini（Antigravity），再将回复送回 Claude 对话。只想听取意见时，不用切换项目。需要另一家继续修改文件时，再用菜单栏的「项目接手」。
 
-如果暂时无法使用 Claude，可以先看[离线复算](../README.md#离线运行示例)和[手动交接](../README.md#不使用-claude-时如何交接)。使用在线功能前，请查阅各服务商的适用地区和账号要求。
+首次使用请先[安装工作流](../README.md#在-mac-上安装完整工作流)，再[接入 Claude 原生对话](../README.md#接入-claude-原生对话)。以下命令在 macOS 的仓库根目录运行。客户端版本、账号和模型选择可能不同。
 
 ## 协作流程
 
@@ -12,8 +12,9 @@ flowchart LR
     C -->|逐次批准的脱敏问题| A[Agent Cast]
     A -->|计算或实现| X[Codex · Mac]
     A -->|独立方案| G[Gemini · Mac]
-    X -->|回执与结果| C
-    G -->|回执与结果| C
+    X -->|回复| A
+    G -->|回复| A
+    A -->|返回原对话| C
     U --> H[项目接手]
     H --> P[单个共享目录 · 一次一个主写者]
     P --> D[进度、文件变化与验证记录]
@@ -39,6 +40,8 @@ flowchart LR
 - 参考 [卡兹克指南转载](https://web3.coffee/vault/3)、[Agent Cast](https://github.com/KKKKhazix/khazix-skills/tree/main/agent-cast)。详见[项目来源和技术参考](../NOTICE.md)。
 
 ## 项目接手
+
+没有安装面板时，可参考[手动交接](../README.md#不使用-claude-时如何交接)。只想验证样例数字时，可直接[离线复算](../README.md#离线运行示例)。
 
 **右键点 Mac 菜单栏的「额度」**，或左键点「额度 → 项目接手」。双击 [项目接手.command](../项目接手.command) 也会打开同一窗口。项目下拉框记住上次选择，首次打开默认选最近登记或变更写入者的项目。先核对项目名。
 
