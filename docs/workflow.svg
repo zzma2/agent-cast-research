@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1060" height="666" viewBox="0 0 1060 666" role="img" aria-labelledby="title desc" lang="zh-CN">
+  <title id="title">在 Claude 原对话里协作，或让另一家接手同一项目</title>
+  <desc id="desc">Cage 内的 Claude 拆解任务。用户确认后，Agent Cast 将任务发给本机的 Codex 或 Gemini，再把结果送回 Claude。若需交接，先停止原任务写入，再通过菜单栏选择一位助手，核对同一项目目录并发送接手语。文件和进度留在项目中，聊天记录不随项目转交。</desc>
+  <style>
+    text { font-family: "Helvetica Neue", Arial, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; fill: #172b45; font-size: 22px }
+    .head { font-weight: 700; font-size: 31px }
+    .label { font-weight: 600; font-size: 24px }
+    .name { font-size: 29px; font-weight: 700 }
+    .sub { fill: #40546c; font-size: 22px }
+    .route { font-size: 20px; font-weight: 600 }
+    .icon { fill: none; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round }
+    .wire { fill: none; stroke-width: 3; stroke-linejoin: round; stroke-linecap: round }
+  </style>
+  <rect width="1060" height="666" rx="22" fill="#ffffff"/>
+  <rect x="1" y="1" width="1058" height="664" rx="21" stroke="#d8e1ec" stroke-width="2" fill="none"/>
+
+  <!-- Two-way consultation. The plugin and both helpers run outside Cage. -->
+  <g id="consult">
+    <g transform="translate(35 27)" class="icon" stroke="#2859bd">
+      <path d="M6 2H30Q35 2 35 7V20Q35 25 30 25H15L6 32V25Q1 25 1 20V7Q1 2 6 2Z"/>
+      <path d="M10 11H26M10 17H21"/>
+    </g>
+    <text x="85" y="54" class="head">对话协作</text>
+    <text x="238" y="53" class="sub">按需调用一家或两家，Claude 在原对话里汇总</text>
+
+    <g id="cage">
+      <rect x="32" y="82" width="274" height="294" rx="18" fill="#fff6ed" stroke="#cb6c42" stroke-width="2.2" stroke-dasharray="8 6"/>
+      <g class="icon" stroke="#a9461f" transform="translate(75 104)">
+        <rect x="1" y="10" width="21" height="16" rx="4"/>
+        <path d="M5 10V7a6.5 6.5 0 0 1 13 0v3M11.5 17v3"/>
+      </g>
+      <text x="109" y="126" class="label" style="fill:#963f19">Cage 隔离环境</text>
+      <path d="M56 147H282" stroke="#efd1bb" stroke-width="1.5"/>
+      <g class="icon" stroke="#bf552a" transform="translate(169 203)">
+        <circle r="34" fill="#ffe4cf" stroke="none"/>
+        <path d="M-16 -11H16M-16 0H6M-16 11H0M5 11l5 5 10-13" stroke-width="3.8"/>
+      </g>
+      <text x="169" y="280" text-anchor="middle" class="name" style="fill:#943e1a;font-size:36px">Claude</text>
+      <text x="169" y="323" text-anchor="middle" class="sub">拆解任务，核验结果</text>
+    </g>
+
+    <g id="host">
+      <rect x="450" y="82" width="578" height="294" rx="18" fill="#f1f6fc" stroke="#cbd8e9" stroke-width="2"/>
+      <g class="icon" stroke="#375477" transform="translate(476 105)">
+        <rect x="0" y="0" width="32" height="20" rx="3"/>
+        <path d="M16 20V26M9 26H23"/>
+      </g>
+      <text x="520" y="126" class="label">Mac 本机</text>
+      <g id="dispatch">
+        <rect x="474" y="150" width="209" height="202" rx="14" fill="#fff" stroke="#b3c9ea" stroke-width="2"/>
+        <g class="icon" transform="translate(578 203)" stroke="#315cbd">
+          <circle r="33" fill="#e8efff" stroke="none"/>
+          <path d="M-10 0H-2C4 0 0-13 7-13H12M-2 0C4 0 0 13 7 13H12" stroke-width="3"/>
+          <circle cx="-15" cy="0" r="5"/><circle cx="15" cy="-13" r="4.5"/><circle cx="15" cy="13" r="4.5"/>
+        </g>
+        <text x="578" y="277" text-anchor="middle" class="name" style="fill:#244eab">Agent Cast</text>
+        <text x="578" y="319" text-anchor="middle" class="sub">转发已确认的任务</text>
+      </g>
+      <g class="wire" stroke="#607eaa">
+        <path d="M692 196H743M698 190L691 196 698 202M737 190L744 196 737 202"/>
+        <path d="M692 305H743M698 299L691 305 698 311M737 299L744 305 737 311"/>
+      </g>
+      <g id="codex">
+        <rect x="752" y="150" width="252" height="92" rx="14" fill="#fff" stroke="#9ccfc8" stroke-width="2"/>
+        <g class="icon" transform="translate(808 180)" stroke="#067764">
+          <path d="M-8 -7L-16 0 -8 7M8 -7L16 0 8 7M3 -11L-3 11"/>
+        </g>
+        <text x="836" y="190" class="name" style="fill:#006b5e">Codex</text>
+        <text x="878" y="224" text-anchor="middle" class="sub">写脚本、审查代码</text>
+      </g>
+      <g id="gemini">
+        <rect x="752" y="260" width="252" height="92" rx="14" fill="#fff" stroke="#bdb9ed" stroke-width="2"/>
+        <g class="icon" transform="translate(805 290)" stroke="#6252ae">
+          <path d="M0 -14Q2 -2 14 0Q2 2 0 14Q-2 2 -14 0Q-2 -2 0 -14Z"/>
+        </g>
+        <text x="833" y="300" class="name" style="fill:#5a49ab">Gemini</text>
+        <text x="878" y="334" text-anchor="middle" class="sub">独立提方案、找遗漏</text>
+      </g>
+    </g>
+    <g id="round-trip">
+      <text x="378" y="176" text-anchor="middle" class="route" style="fill:#264caa">你选择助手</text>
+      <path d="M316 196H442M432 187L442 196 432 205" class="wire" stroke="#315cbd"/>
+      <path d="M441 286H315M325 277L315 286 325 295" class="wire" stroke="#157462"/>
+      <text x="378" y="325" text-anchor="middle" class="route" style="fill:#056b59">返回结果</text>
+    </g>
+  </g>
+
+  <!-- Desktop handoff is a user decision. Only one assistant edits the project. -->
+  <g id="handoff">
+    <path d="M32 404H1028" stroke="#dce4ed" stroke-width="2"/>
+    <g class="icon" transform="translate(35 433)" stroke="#007865">
+      <path d="M1 9V6Q1 2 5 2H14L19 8H31Q35 8 35 12V25Q35 29 31 29H5Q1 29 1 25Z"/>
+      <path d="M11 18H25M20 13L25 18 20 23"/>
+    </g>
+    <text x="85" y="458" class="head">项目交接</text>
+    <text x="238" y="457" class="sub">Claude 额度用完时，从菜单栏打开「额度 → 项目接手」</text>
+    <g class="wire" stroke="#81b2ad">
+      <path d="M209 516H489M479 508L489 516 479 524M571 516H851M841 508L851 516 841 524"/>
+    </g>
+    <g class="icon" stroke="#007561" transform="translate(168 516)">
+      <circle r="29" fill="#def4ef" stroke="none"/>
+      <path d="M-6 -9V9M6 -9V9" stroke-width="5"/>
+    </g>
+    <g class="icon" stroke="#007561" transform="translate(530 516)">
+      <circle r="29" fill="#def4ef" stroke="none"/>
+      <path d="M-15 -8Q-15 -12 -11 -12H-3L2 -7H12Q15 -7 15 -3V9Q15 12 12 12H-12Q-15 12 -15 9Z"/>
+      <path d="M-14 -2H14"/>
+    </g>
+    <g class="icon" stroke="#007561" transform="translate(892 516)">
+      <circle r="29" fill="#def4ef" stroke="none"/>
+      <rect x="-15" y="-12" width="30" height="24" rx="4"/>
+      <path d="M-7 0L-2 5 7 -5"/>
+    </g>
+    <g text-anchor="middle">
+      <text x="168" y="586" class="label">停止原任务写入</text>
+      <text x="168" y="624" class="sub">点「结束桌面接手」</text>
+      <text x="530" y="586" class="label">查看交接进度</text>
+      <text x="530" y="624" class="sub">共用同一目录，不同步聊天</text>
+      <text x="892" y="586" class="label">选 Codex 或 Gemini</text>
+      <text x="892" y="624" class="sub">核对目录，发送接手语</text>
+    </g>
+  </g>
+</svg>
