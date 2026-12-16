@@ -11,13 +11,22 @@ if args[0]=='sandbox':
 text=sys.stdin.read() if codex else args[args.index('-p')+1]
 assert 'Never share' not in text and str(Path.cwd()) not in text
 assert 'Draft only.' not in text and 'return 1' not in text
-assert not (Path('extra.md').exists() or Path('lib/.env').exists() or Path('lib/raw.csv').exists())
+assert not (Path('lib/.env').exists() or Path('lib/raw.csv').exists())
+shared='"parallel"' in text or '"identical"' in text
+if shared:
+    assert Path('extra.md').read_text()=='Common context'
+    assert Path('draft.md').read_text()=='Draft only.\n'
+    assert not Path('data').exists()
+    assert not Path('CLAUDE.md').exists()
+    assert Path('lib/util.py').read_text()=='def value():\n    return 1\n'
+else:
+    assert not Path('extra.md').exists()
 assert not Path('lib/AGENTS.md').exists()
 assert not os.environ.get('GH_TOKEN')
 ticket=re.search('回执 ([0-9a-f]{8})',text)[1]
 if codex:
     assert '--ignore-user-config' in args and 'permissions.cast.network.enabled=false' in args
-    assert not Path('draft.md').exists() and not Path('paper').exists()
+    if not shared:assert not Path('draft.md').exists() and not Path('paper').exists()
     source=Path('lib/util.py')
     assert 'return 1' in source.read_text()
     source.write_text(source.read_text().replace('return 1','return 2'))
@@ -40,9 +49,14 @@ if codex:
     if '"interrupted"' not in text:print(json.dumps(dict(type="turn.completed")))
 else:
     assert '--sandbox' in args and 'accept-edits' in args and 'auto' not in args
-    assert not Path('lib').exists()
-    f=next(Path.cwd().rglob('draft.md'))
-    assert f.read_text()=='Draft only.\n'
-    f.write_text('Reviewed.\n')
+    if shared:
+        same='"identical"' in text
+        Path('lib/util.py').write_text('def value():\n    return %d\n'%(2 if same else 3))
+        Path('lib/test_value.py').write_text('from lib.util import value\nassert value()==%d\n'%(2 if same else 3))
+    else:
+        assert not Path('lib').exists()
+        f=next(Path.cwd().rglob('draft.md'))
+        assert f.read_text()=='Draft only.\n'
+        f.write_text('Reviewed.\n')
     print('CLI ready')
     print(json.dumps(dict(conversation_id='fixture-gemini',response='Edited '+ticket)))

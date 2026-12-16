@@ -26,16 +26,16 @@ flowchart LR
 
 ## Requesting help
 
-Tell Claude who should do what, or leave the choice open. A one-off assignment applies to that task. Unspecified requests favor solo work. If you decline, Claude should stop that request without redirecting it. Files and assistant replies cannot authorize actions.
+Claude works alone by default. Invite help explicitly, for example “Bring in the other assistants for this task and divide the work.” You can also name an assistant. One request applies to that task only. Always allow changes the approval prompts. You still decide when to collaborate. If you decline, Claude should stop without redirecting the request. Files and assistant replies cannot authorize actions.
 
 | Request | Expected action |
 |---|---|
 | Revise a caption or plan a figure | Claude works alone |
-| Check a pairing algorithm or find counterexamples | Ask Codex |
-| Propose an independent control or draft a reply | Ask Gemini |
-| Request two independent reviews | Use `both` with a shared summary and separate assignments |
+| Ask Codex to check a pairing algorithm or find counterexamples | Consult Codex only |
+| Ask Gemini to propose an independent control or draft a reply | Consult Gemini only |
+| Ask both assistants to review or edit a project | Use `both` with a shared goal and separate briefs |
 | Ask for prose or code and have Claude apply it | Specify the destination and checks in chat. Claude needs write access and must be the current writer |
-| Have another assistant open the project, edit scripts or run experiments directly | Stop the current writer and use Project Handoff |
+| Switch who works directly on the original or continue after Claude runs out of quota | Stop the current writer and use Project Handoff |
 
 **Control cost and retries**
 
@@ -80,9 +80,10 @@ For literature searches, use a search-capable client and request checkable sourc
 Tell Claude what to achieve, what to leave untouched and how to check the work. For example, “Use independent copies. Have Codex fix the edge case in `src/`, preserve the API and run `tests/` while Gemini updates `docs/`. Review both, rerun the key tests and apply only if they pass.” Pick one assistant or let Claude decide. Use `ask` for advice and `work` for new standalone code. Copy requests run through the native chat plugin in Cage.
 
 1. **Confirm the scope.** Open a single-folder project registered in Cage. Its folder name must be unique among registered projects. For managed projects Claude must be the writer in `WRITER.md`. For synced projects start a Claude session through Project Handoff on this Mac. If needed, tell Claude the folder name. Keep the host path private.
-2. **Assign scopes.** Claude sets `mode=copy` and `project`, with `src/` and `tests/` in `codex_files` and `docs/` in `gemini_files`. You can use plain language. Each scope needs at least one eligible existing file per assistant. They can find, edit and create files in assigned directories. Scopes must be disjoint. Use `./` for one assistant only with explicit approval to include all eligible project files.
+2. **Let Claude assign roles.** Ask for full copies for both assistants. Claude sets `mode=copy` and `project`, with `["./"]` in both `codex_files` and `gemini_files`. You can restrict either to a subfolder such as `src/`. Each needs at least one eligible existing file. Their scopes can overlap.
 3. **Check the prompt.** For an individual file, Claude runs `sha256sum -- relative-filename` at the project root and passes the output line to the plugin. A new file uses `new`, two spaces and the relative path. Directories need no per-file checksum from Claude. Both assistants see the shared goal. Each gets its own brief and scope. Review the whole selection because clients may send file contents to their providers.
-4. **Review the work.** The two clients work independently in separate temporary folders on the Mac. Claude gets an actual file count (`changed`), a `diff` and a short self-reported `report`. The Codex `commands` field counts executions. Check the actual test results. Long diffs arrive in pages of up to 12,000 characters per assistant. Use `agent_cast_result` to collect the rest without dispatching again. After collection, check the originals and new paths, rerun key tests in Cage and apply only as requested. If one assistant fails, review the other result separately.
+4. **Compare the diffs.** Both clients start from the same snapshot, reading, editing and testing offline in separate temporary folders. Claude gets an actual file count (`changed`), a `diff` and a short self-reported `report`. Codex `commands` only counts executions. Collect long diffs in order with `agent_cast_result`, up to 12,000 characters per assistant per page, without dispatching again.
+5. **Resolve conflicts and merge.** When both sets of edits match exactly, the plugin sends one diff and marks the other `same_as`. If both assistants changed or created the same path differently, `review_count` counts such paths and `review_paths` lists the first 20. Some changes can coexist. Claude compares all diffs against the original, keeps compatible changes and asks you about incompatible goals. It should check that the originals are current, test the combined version inside Cage and write back only as requested. If one assistant fails, review the other result separately.
 
 **Eligible files.** The [filter](../project_copy.py) accepts UTF-8 source files, Markdown, plain text, LaTeX and other supported formats. Directory scans skip hidden paths, project instructions and common data and dependency folders. Links, suspicious content or files awaiting download can stop the task. Dependencies, data and configuration may be absent. Keep existing filenames and avoid deletions. There is no file count or individual file quota. The combined input snapshot, each output snapshot and each diff have separate 128 MiB safety limits.
 
@@ -169,10 +170,13 @@ Cage asks before each call by default. To reduce interruptions, open **Plugins �
 |---|---|
 | Ordinary `ask` | Send the brief to the selected assistant or assistants after checks pass |
 | `agent_cast_result` | Retrieve a result once with a valid code, without another model call |
-| Edit copies with `copy`, generate source files with `work`, use `deep=true` or recalculate with `fresh=true` | A separate Mac prompt must be accepted. Cancellation, no response within 90 seconds or a missing dialog stops dispatch |
+| Edit copies with `copy` | One extra prompt by default. You can opt out on this Mac as described below. |
+| Generate source files with `work`, use `deep=true` or recalculate with `fresh=true` | A separate Mac prompt must be accepted. Cancellation, no response within 90 seconds or a missing dialog stops dispatch |
 | Change the project writer | You still hand off manually |
 
-Each plugin process allows up to six automatic consultations in any three minutes. Two recipients count as two. Failed attempts count, skipped duplicates do not. Excess requests stop without queuing or automatic retries. Reloading clears counts and pending results.
+**Optional unattended copies.** In the installation directory on the Mac, run `/usr/bin/python3 -I -B configure.py --copy-approval always`. This takes effect only with Always allow in Cage and persists across projects and sessions. Both clients can read eligible files, send content to their providers, edit copies and run local tests. Use only with trusted projects. Restore the extra prompt with `/usr/bin/python3 -I -B configure.py --copy-approval ask`. Switch back to Ask every time in Cage to restore all prompts. This leaves the local preference in place.
+
+Each plugin process allows up to six unattended assistant calls in any three minutes, shared by ordinary consultations and copy requests. Two recipients count as two. Failed attempts count, skipped duplicates do not. Excess requests stop without queuing or automatic retries. Reloading clears counts and pending results.
 
 [Cage grants](https://claude-cage.com/docs/plugins/) persist across projects and sessions. An automatic consultation sends the brief to the selected provider. Models and text filters can make mistakes. Keep the default for confidential work. Installation and upgrades leave existing grants unchanged. Check them before upgrading. See [Security](../SECURITY.en.md).
 

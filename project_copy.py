@@ -35,9 +35,9 @@ def valid_path(name, directory=False):
 def manifest(args, targets, clean):
     p.verify_name(args["project"])
     clean(args["project"],40)
-    seen=set()
     selections={}
     for target in targets:
+        seen=set()
         items=args[target+"_files"]
         if not isinstance(items,list) or not items:
             raise ValueError()
@@ -62,10 +62,10 @@ def manifest(args, targets, clean):
             chosen[name]=digest
         if all(v=="new" for v in chosen.values()):
             raise ValueError()
+        if ("." in seen and len(seen)>1) or any("/".join(k.split("/")[:i]) in seen
+                for k in seen for i in range(1,len(k.split("/")))):
+            raise ValueError()
         selections[target]=chosen
-    if ("." in seen and len(seen)>1) or any("/".join(k.split("/")[:i]) in seen
-            for k in seen for i in range(1,len(k.split("/")))):
-        raise ValueError()
     return selections
 
 
@@ -200,18 +200,27 @@ def snapshot(args,targets,clean,expected=None):
             raise ValueError()
         remaining=MEMORY_BUDGET
         files={}
-        seen=set()
+        # Read each common file once. Every recipient gets the same immutable baseline.
+        shared={}
+        trees={}
         for member,items in selections.items():
             group=files[member]={}
             for scope,version in items.items():
-                names=expand(fd,scope) if version=="tree" else [scope]
-                for name in names:
-                    clean(name,1024)
-                    if name.casefold() in seen:
-                        raise ValueError()
-                    seen.add(name.casefold())
-                    value=selected_file(fd,name,version,clean,remaining)
-                    remaining-=len((value or "").encode())
+                if version=="tree" and scope not in trees:
+                    trees[scope]=tuple(expand(fd,scope))
+                for name in (trees[scope] if version=="tree" else [scope]):
+                    key=name.casefold()
+                    if key in shared:
+                        prior,value=shared[key]
+                        if prior!=name or name in group or (value is None)!=(version=="new"):
+                            raise ValueError("ambiguous selection")
+                        if version not in ("tree","new") and hashlib.sha256(value.encode()).hexdigest()!=version:
+                            raise ValueError("digest mismatch")
+                    else:
+                        clean(name,1024)
+                        value=selected_file(fd,name,version,clean,remaining)
+                        remaining-=len((value or "").encode())
+                        shared[key]=(name,value)
                     group[name]=value
             if not any(v is not None for v in group.values()):
                 raise ValueError("no source")
@@ -291,7 +300,9 @@ def edit(workspace,member,task,brief,files,clean,scopes):
         check_text(diff,clean)
         if not updates:
             report="副本未修改，无可合并的差异。助手自述："+report
-        answer={"diff":diff,"changed":len(updates),"report":report}
+        # Compare actual output files locally, never a provider's own list of edits.
+        hashes={name:hashlib.sha256(text.encode()).digest() for name,text in updates.items()}
+        answer={"diff":diff,"changed":len(updates),"report":report,"_hashes":hashes}
         if commands is not None:
             answer["commands"]=commands
         return answer

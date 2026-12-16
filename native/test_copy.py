@@ -90,8 +90,55 @@ class Copies(unittest.TestCase):
         for path in ('../','/var/','lib/../','lib/','./lib/','lib//','.git/'):
             self.assertTrue(self.run_copy(codex_files=[path])['isError'])
         (self.project/'lib'/'link.py').unlink()
-        self.assertTrue(self.run_copy(codex_files=['lib/'],gemini_files=['lib/'])['isError'])
-        self.assertTrue(self.run_copy(codex_files=['lib/'],gemini_files=[entry(self.project,'lib/util.py')])['isError'])
+        with self.assertRaises(ValueError):
+            m.validate(dict(self.args,codex_files=['lib/',entry(self.project,'lib/util.py')]))
+        with self.assertRaises(ValueError):
+            m.validate(dict(self.args,gemini_files=['./','lib/']))
+
+    def test_equal_baseline_divergent_edits_and_new_files(self):
+        (self.project/'extra.md').write_text('Common context')
+        for name in ['data/raw.txt','lib/raw.csv','lib/.env','CLAUDE.md','lib/AGENTS.md']:
+            path=self.project/name
+            path.parent.mkdir(exist_ok=True)
+            path.write_text('Never share')
+        (self.project/'notes.txt').write_text('x'*800)
+        before={f:f.read_bytes() for f in self.project.rglob('*') if f.is_file()}
+        # The memory guard applies once to the common input, not per recipient.
+        with patch.object(m.project_copy,'MEMORY_BUDGET',1024):
+            r=self.run_copy(task='parallel',codex_files=['./'],gemini_files=['./'])
+        self.assertFalse(r['isError'],r)
+        out=json.loads(r['content'][0]['text'])
+        self.assertEqual(out['failed'],[])
+        self.assertEqual(set(out['review_paths']),{'lib/util.py','lib/test_value.py'})
+        for name,num in [('codex',2),('gemini',3)]:
+            diff=out['answers'][name]['diff']
+            self.assertIn('-    return 1',diff)
+            self.assertIn('+    return %d'%num,diff)
+            self.assertIn('+++ b/lib/test_value.py',diff)
+        self.assertNotIn('Common context',str(out))
+        self.assertEqual(before,{f:f.read_bytes() for f in self.project.rglob('*') if f.is_file()})
+
+    def test_same_edit_once_and_unchanged_baseline(self):
+        (self.project/'extra.md').write_text('Common context')
+        r=self.run_copy(task='identical',codex_files=['./'],gemini_files=['./'])
+        self.assertFalse(r['isError'],r)
+        out=json.loads(r['content'][0]['text'])
+        self.assertEqual(out['failed'],[])
+        self.assertFalse(out.get('review_paths'))
+        self.assertEqual(out['answers']['gemini']['same_as'],'codex')
+        self.assertEqual(str(out).count('+    return 2'),1)
+
+    def test_overlapping_tree_and_explicit_digest(self):
+        file=entry(self.project,'lib/util.py')
+        args=dict(self.args,codex_files=['lib/'],gemini_files=[file])
+        _,groups=m.project_copy.snapshot(args,['codex','gemini'],m.clean)
+        self.assertEqual(groups['codex'],groups['gemini'])
+        args['gemini_files']=['0'*64+'  lib/util.py']
+        with self.assertRaises(ValueError):
+            m.project_copy.snapshot(args,['codex','gemini'],m.clean)
+        args['gemini_files']=['new  lib/util.py',entry(self.project,'draft.md')]
+        with self.assertRaises(ValueError):
+            m.project_copy.snapshot(args,['codex','gemini'],m.clean)
 
     def test_reject_cli_edits_outside_scope(self):
         for case in ['escape','link','address','delete','secret']:
@@ -154,13 +201,54 @@ class Copies(unittest.TestCase):
         with patch.object(m.project_copy.native_workers,'launch') as worker:
             for args in [dict(project='../Demo'),dict(project='Other'),dict(mode='ask'),dict(mode='work'),
                          dict(codex_files=['new  new.py']),dict(codex_files=['0'*64+'  lib/util.py']),
-                         dict(codex_files=self.args['gemini_files']),dict(codex_files='abc'),
+                         dict(codex_files=self.args['gemini_files']*2),dict(codex_files='abc'),
                          dict(gemini_files=[]),dict(gemini_files=[entry(self.project,'draft.md'),'new  extra.md']),
                          dict(target='codex'),dict(command='run'),dict(project='/Demo')]:
                 self.assertTrue(self.run_copy(**args)['isError'],args)
             for path in ('../file.py','a//b.md','~/v.md','.env','CLAUDE.md','WRITER.md','p/.git/a.md',
                          'secret.key','x.png','p/../y.py','a\\b.py','/main.py','-x.md','a:1.py'):
                 self.assertTrue(self.run_copy(codex_files=[entry(self.project,'lib/util.py'),'new  '+path])['isError'],path)
+            worker.assert_not_called()
+
+    def test_copy_approval_cli_only_changes_local_preference(self):
+        script=self.root/'configure.py'
+        script.write_bytes((ROOT/'configure.py').read_bytes())
+        for mode,expected in [('always',True),('always',True),('ask',False),('ask',False)]:
+            proc=subprocess.run([sys.executable,'-I','-B',str(script),'--copy-approval',mode],capture_output=True)
+            self.assertEqual(proc.returncode,0,proc.stderr)
+            self.assertEqual(m.configure.copy_opted_in(self.root),expected)
+        self.assertFalse((self.root/'var/config.json').exists())
+
+    def test_optional_copy_grant_and_revocation(self):
+        self.gate.return_value=True
+        self.once.return_value=False
+        with patch.object(m,'AUTO_CALLS',[]),patch.object(m,'AUTO_LIMIT',2):
+            self.assertTrue(self.run_copy()['isError'])
+            self.assertTrue(self.run_copy(copy_approval='always')['isError'])
+            self.once.assert_called_once()
+            self.once.reset_mock()
+            m.configure.set_copy_approval(self.root,'always')
+            self.assertFalse(self.run_copy()['isError'])
+            self.assertEqual(len(m.AUTO_CALLS),2)
+            self.assertTrue(self.run_copy(task='budget')['isError'])
+            self.once.assert_not_called()
+            m.configure.set_copy_approval(self.root,'ask')
+            self.assertTrue(self.run_copy(task='again')['isError'])
+            self.once.assert_called_once()
+
+    def test_copy_grant_cannot_override_revoked_cage_or_link(self):
+        self.gate.return_value=True
+        m.configure.set_copy_approval(self.root,'always')
+        with patch.object(m.project_copy.native_workers,'launch') as worker:
+            self.gate.side_effect=[True,False]
+            self.assertTrue(self.run_copy()['isError'])
+            worker.assert_not_called()
+            self.gate.side_effect=None
+            self.once.return_value=False
+            flag=self.root/'var/copy-approval'
+            flag.rename(self.base/'other')
+            flag.symlink_to(self.base/'other')
+            self.assertTrue(self.run_copy()['isError'])
             worker.assert_not_called()
 
     def test_no_unauthorized_reads_or_sends(self):

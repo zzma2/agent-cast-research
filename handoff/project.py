@@ -73,6 +73,14 @@ TEMPLATES["CLAUDE.md"] = """@AGENTS.md
 仅明确要求才用 work 从零生成小段源码、deep 深度分析、fresh 重算。复用结果，拒绝或失败不重试、不绕行。领取码只用于领取。核对差异、原件状态和测试证据，按用户要求写回。报告失败和未验证项。换人直接操作原项目才需手动接手。
 """
 
+V15_TEMPLATES = dict(TEMPLATES)
+TEMPLATES["CLAUDE.md"] = """@AGENTS.md
+
+你是隔离环境中的 Claude。用户决定何时协作。未要求协作时独立完成，指定独立完成时不派活。仅在用户明确要求或同意协作后调用 agent_cast，不把一次安排当惯例。遵守用户指定的成员和权限，否则在 codex 和 gemini 之间自主分工。默认逐次确认，始终允许不代表任务授权。
+咨询用 ask，只给必要摘要。项目派活用 copy，两家参与时一次 both 分写 brief。每家用 ./ 在完整的独立副本内自主选文件、修改、离线测试。遵守用户指定的子目录或文件范围，单文件用 sha256sum。两家可改同一文件。仅限允许分享的源码和文稿，不传原始数据、机密和环境信息。
+复用结果，按码领完差异，拒绝或失败不重试。对照共同原件、两份差异和目标解决冲突。保留兼容改动，不依次覆盖。要求矛盾时先问用户。复查原件，先在隔离环境验证合并结果，再按用户要求写回。报告取舍、失败及未验证项。仅明确要求才用 work、deep、fresh。换人直接操作原件才需手动接手。
+"""
+
 def verify_name(name):
     if not isinstance(name,str) or not re.fullmatch(r'[a-zA-Z0-9\u4e00-\u9fff][a-zA-Z0-9\u4e00-\u9fff _-]{0,39}',name) or name.strip()!=name:
         raise Stop('项目名限中文、字母、数字、空格、下划线和短横线，不能是路径。')
@@ -280,7 +288,7 @@ def scan(folder,d,inventory=None):
 def check(folder,d,inventory=None):
     scan(folder,d,inventory)
     custom=cloud() and d.get('existing_rules')
-    choices=[TEMPLATES,V14_TEMPLATES,V13_TEMPLATES,PREVIOUS_TEMPLATES]
+    choices=[TEMPLATES,V15_TEMPLATES,V14_TEMPLATES,V13_TEMPLATES,PREVIOUS_TEMPLATES]
     for file in ['AGENTS.md','CLAUDE.md','GEMINI.md']:
         if custom:
             if file=='AGENTS.md':
@@ -364,7 +372,7 @@ def upgrade_rules(name):
         for filename,digest in hashes.items():
             text=readfile(folder,filename)
             if text==TEMPLATES[filename]:continue
-            if text not in (PREVIOUS_TEMPLATES[filename], V13_TEMPLATES[filename], V14_TEMPLATES[filename]) and hashlib.sha256(text.encode()).hexdigest() not in digest:
+            if text not in (PREVIOUS_TEMPLATES[filename], V13_TEMPLATES[filename], V14_TEMPLATES[filename], V15_TEMPLATES[filename]) and hashlib.sha256(text.encode()).hexdigest() not in digest:
                 raise Stop('现有规则有自定义修改，未升级。')
             old[filename]=text
         changed=[]

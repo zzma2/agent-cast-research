@@ -8,6 +8,7 @@ import os
 import plistlib
 import shutil
 import sys
+import stat
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -43,6 +44,35 @@ def create_once(dest,data):
         return
     with dest.open("xb") as out:
         out.write(data)
+
+
+COPY_OPT_IN=b"allow-copy-with-cage-always-v1\n"
+
+
+def copy_opted_in(root):
+    flag=root/'var'/'copy-approval'
+    try:
+        info=flag.lstat()
+    except FileNotFoundError:
+        return False
+    if (flag.resolve()!=flag or not stat.S_ISREG(info.st_mode) or info.st_nlink!=1
+            or info.st_uid!=os.getuid() or info.st_mode & 0o077 or info.st_size!=len(COPY_OPT_IN)):
+        raise ValueError("invalid local copy permission")
+    with os.fdopen(os.open(flag,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK),"rb") as stream:
+        if not os.path.samestat(info,os.fstat(stream.fileno())) or stream.read()!=COPY_OPT_IN:
+            raise ValueError("invalid local copy permission")
+    return True
+
+
+def set_copy_approval(root,mode):
+    private_directory(root/'var')
+    flag=root/'var'/'copy-approval'
+    current=copy_opted_in(root)
+    if mode=='always' and not current:
+        with os.fdopen(os.open(flag,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600),'wb') as out:
+            out.write(COPY_OPT_IN)
+    elif mode=='ask' and current:
+        flag.unlink()
 
 
 def setup_clients(root, paths):
@@ -101,6 +131,12 @@ def install_plugin(root,home,*,upgrade=False):
     v14={'server.py':'4b9b0d81f5f60f9473b038db68c6f3d1c158049d2ab858ba9d2f4b10078d82e3',
          'plugin.json':'6ad5e33afdf780d38a4fc38d1bcde508d92f86f272348f4301c592e382f6f8aa',
          'i18n.json':'9fa41a2d2fa2c819825a7701cc71660eefe5e226163346612a69f32fddf59b84'}
+    v15={'server.py':'ed05dc7a710e8de521203a23204b9b0c8220cd8c27f16d967359ad0e207f5f72',
+         'plugin.json':'0efc08bcb831676f05474698afff10143999a8390d950580e3adaa2320f08ef6',
+         'i18n.json':'8b05ee73722137c53c8c338f8fef25c34216ebd07e6bbb040bf71c97bbd5d723'}
+    v16={'server.py':'0f029c55476c55c88b3bee33d1e7aa763386b9c5cb49854350fea75992c73f0f',
+         'plugin.json':'35ef1059bc1ecd45d059e214be77c728147ddfb562e97e42c63df2dd25a8c7a7',
+         'i18n.json':'bee9ce1c8f1affe354ce3ffd9c440952295cd6ffb67f045bb8b30143456e1ec6'}
     old={}
     for name,data in files.items():
         f=dest/name
@@ -116,7 +152,7 @@ def install_plugin(root,home,*,upgrade=False):
             matched=next((b for b in bindings if b.encode() in raw),None)
             if not matched:raise ValueError('插件绑定其他目录，未覆盖')
             normalized=raw.replace(matched.encode(),marker.encode(),1)
-        if hashlib.sha256(normalized).hexdigest() not in (known[name],v12[name],v13[name],v14[name]):
+        if hashlib.sha256(normalized).hexdigest() not in (known[name],v12[name],v13[name],v14[name],v15[name],v16[name]):
             raise ValueError('插件有自定义修改，未覆盖')
         old[name]=raw
     def replace(name,data):
@@ -172,9 +208,16 @@ def main():
     parser.add_argument('--upgrade-project',metavar='NAME')
     parser.add_argument('--login-item',action='store_true')
     parser.add_argument('--onedrive',action='store_true',help='Use OneDrive/Documents/Research on this Mac')
+    parser.add_argument('--copy-approval',choices=['ask','always'],
+                        help='Only with Cage Always allow. Enable or revoke unattended project copies on this Mac.')
     args=parser.parse_args()
+    if args.copy_approval:
+        if len(sys.argv)!=3:
+            parser.error("Use --copy-approval ask or --copy-approval always on its own.")
+        set_copy_approval(ROOT,args.copy_approval)
+        print('Cage 始终允许时，副本派活免确认。' if args.copy_approval=='always' else '副本派活已恢复单次确认。')
+        return
     if args.onedrive:
-        import sys
         sys.path.insert(0,str(ROOT/'handoff'))
         import onedrive
         private_directory(ROOT/'var')
@@ -189,7 +232,6 @@ def main():
         install_plugin(ROOT,Path.home(),upgrade=args.upgrade_plugin)
         print('已写入本地插件。请在 Cage 中重载并核对权限。默认逐次确认，已有授权不会被修改。')
     if args.upgrade_project:
-        import sys
         sys.path.insert(0,str(ROOT/'handoff'))
         import project
         try:project.upgrade_rules(args.upgrade_project)

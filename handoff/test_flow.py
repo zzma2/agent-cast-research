@@ -33,7 +33,7 @@ class FlowTests(unittest.TestCase):
 
     def test_direct_instructions(self):
         rules=p.TEMPLATES['CLAUDE.md']
-        for text in ('用户指定','不把一次安排当惯例','独立完成时不派活','优先自己做','逐次确认'):
+        for text in ('用户指定','不把一次安排当惯例','独立完成时不派活','未要求协作时独立完成','解决冲突','逐次确认'):
             self.assertIn(text,rules)
 
     def test_previous_rules_still_open_without_silent_upgrade(self):

@@ -181,7 +181,7 @@ class NativeTests(unittest.TestCase):
     def test_discovery_no_workers(self):
         with patch.object(m.team,"worker") as w:
             tool=m.rpc({'method':'tools/list'})['tools'][0]
-            self.assertIn('自主按需',tool['description'])
+            self.assertIn('仅在用户明确要求或同意协作后',tool['description'])
             self.assertIn('逐次',tool['description'])
             self.assertNotIn('cage',tool['description'].lower())
             self.assertEqual(m.VERSION,json.loads((file.parent/'plugin.json').read_text())['version'])

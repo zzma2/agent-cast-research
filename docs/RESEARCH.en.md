@@ -4,7 +4,7 @@
 
 ## Start with the task at hand
 
-Put the papers, drafts or experiment records you need in the project folder and open that project. Pick or combine the requests below in your current client. For a second opinion, name an assistant in Claude Code inside Cage or let Claude decide who can help.
+Put the papers, drafts or experiment records you need in the project folder and open that project. Pick or combine the requests below in your current client. To collaborate, ask Claude Code inside Cage to involve others. Assign roles yourself or let Claude divide the work.
 
 | Task | Try asking |
 |---|---|

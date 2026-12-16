@@ -2,9 +2,9 @@
 
 [简体中文](README.md) · **English**　|　[Install](#install-on-macos) · [Project handoff](#hand-off-a-project) · [User guide](docs/GUIDE.en.md) · [Research guide](docs/RESEARCH.en.md)
 
-**Give Claude Code inside Cage one task. Codex on your Mac can revise the code while Gemini updates the docs. Claude reviews both changes in the same chat and applies them to your project when requested.**
+**In Claude Code inside Cage, say “Bring in Codex and Gemini for this task. You divide the work.” Each works in a separate project copy on the Mac. Claude reviews the diffs, resolves conflicts and merges as requested in the same chat.**
 
-This macOS workflow is for researchers and developers in mainland China and elsewhere who use Claude through [Cage](https://claude-cage.com/). **Agent Cast** lets Claude delegate as needed or follow your assignments. **Cast Meter** shows quota in the menu bar and lets another assistant pick up the same project.
+This macOS workflow is for researchers and developers in mainland China and elsewhere who use Claude through [Cage](https://claude-cage.com/). With **Agent Cast**, you decide when to collaborate. Assign roles or leave the split to Claude. **Cast Meter** shows quota in the menu bar and lets another assistant pick up the same project.
 
 ![A fox checks experiment notes with a magnifying glass while a kitten reviews code and an owl holds up a chart.](docs/images/collaboration.jpg)
 
@@ -20,9 +20,9 @@ These starting points draw on [Khazix’s collaboration guide](https://x.com/Kha
 
 ### Ask in the Claude conversation
 
-**Let Claude decide.** Give it the goal and constraints. Claude can work alone, ask one assistant for a second opinion or consult both in parallel on independent questions.
+**You decide when to collaborate.** Claude works alone by default. For a second opinion, explicitly invite another assistant. You can give Claude the goal and constraints and let it choose whom to involve.
 
-> The new algorithm gains two percentage points in accuracy but doubles training time. We can afford two more experiments. Identify gaps in the evidence, seek independent input where useful and tell me which two experiments you’d run and why.
+> Our new algorithm gains two percentage points in accuracy but doubles training time. We can afford two more experiments. Bring in both assistants and divide the work. Which two experiments should we run, and why?
 
 **Assign the work yourself.** Name the assistants and tell Claude what to keep for itself.
 
@@ -30,14 +30,14 @@ These starting points draw on [Khazix’s collaboration guide](https://x.com/Kha
 
 **Put the plan into practice.** With a single project folder registered in Cage and open for Claude to edit, continue in the same chat.
 
-> Use the design we chose. Have Codex inspect `src/` and `tests/` in one copy, fix retries, add a regression test and run it. In parallel, have Gemini update the retry instructions in `docs/` in another copy. Check that the code and docs agree. Rerun the key tests before applying the changes. Flag anything unverified.
+> Have both assistants use full copies to implement the design, add regression tests and update the API docs. Divide the work. If both edit a file, reconcile their changes. Run the key tests on the combined version before merging. Explain your choices and flag any gaps.
 
 <picture>
   <source media="(max-width: 670px)" srcset="docs/workflow-mobile.en.svg">
   <img src="docs/workflow.en.svg" width="1060" alt="Claude plans and verifies inside Cage. Agent Cast sends a brief to Codex or Gemini on the Mac and returns replies to the original conversation. Stop editing before the next assistant takes over the same folder.">
 </picture>
 
-**Keep everyday work in Claude.** For advice, Claude sends a short brief. For hands-on work, Codex and Gemini each get a temporary copy on the Mac. They find relevant files, edit them and check their work. Claude reviews the actual diffs and short reports. To review first, say “Show me the diffs and leave the originals unchanged.”
+**Both assistants can follow the work across files.** Codex can check `src/` against the API docs. Gemini can read the implementation and tests before revising those docs. Each starts with the same eligible code and text, reading files as needed. Claude receives both versions even if they edit the same line. For advice alone, a consultation sends just a short brief.
 
 **Use [Project Handoff](#hand-off-a-project) to change who works directly in the folder.** For instance, Codex can open the repository, edit the code and run experiments, or Gemini can take over writing when Claude runs out of quota. Any of the three can lead a project. Only Claude inside Cage can dispatch work through the native chat plugin.
 
@@ -102,12 +102,12 @@ Check the recipient and summary in Cage, then approve this request. **Look for a
 ### Your first edit in a copy
 
 1. Open a project bound to a single folder in Cage, or create one in [Cast Meter](#hand-off-a-project) with Claude as lead. For managed projects, Claude must be the current writer. For cross-Mac projects, open a Claude handoff session on this Mac first.
-2. In Claude Code, say “Have Codex find and fix this issue in a copy of `src/` and run the relevant offline tests. Have Gemini update the instructions in a copy of `docs/`. Show me both diffs first.” Substitute your paths and issue. For a single draft, just ask “Have Gemini shorten the first paragraph of `draft.md` in a copy.”
-3. Check the project, recipients and paths in the prompt. Each client gets eligible source and text files under its assigned paths. It can read them as needed and run local tests. Select only trusted material you can share with that service. Once the results arrive, try “Rerun the key tests and apply these edits if they pass.”
+2. Describe the goal and acceptance criteria. Try “Bring in Codex and Gemini, each with a full copy. Divide the work. Show me your proposed merge before changing the originals.” To narrow the scope, say “Give Gemini only `draft.md` to shorten the first paragraph.”
+3. Check the project, recipients and scope before approving. `./` selects all eligible source and text files in the project. Both assistants can use it. Select only trusted material you can share with each service and test locally. After review, say “Test the combined version and apply it if it passes.”
 
-Give each assistant a separate scope. There is no file count or individual file quota. A 128 MiB memory guard applies to the combined input snapshot. The plugin never merges automatically. Collect long diffs in parts without rerunning the task. [Scope, sandbox requirements and troubleshooting](docs/GUIDE.en.md#independent-project-copies)
+**What goes into a full copy?** The plugin filters by file type and safety rules, skipping hidden paths, data directories and binary attachments. There is no fixed file count or single-file quota. A 128 MiB guard applies to the input snapshot, counting shared files once. Collect long diffs in parts. [Scope, conflict handling and troubleshooting](docs/GUIDE.en.md#independent-project-copies)
 
-Upgrading? Update the checkout in place and run `/usr/bin/python3 -I -B configure.py --upgrade-plugin`. Reload plugins in Cage. Under **Agent Cast → Tools**, look for “运行离线测试” (run offline tests) in the `agent_cast` description, then open a fresh Claude Code session. If your project still requires text briefs or individual files only, see [updating project rules](docs/GUIDE.en.md#updates-and-maintenance).
+Upgrading? Update the checkout in place and run `/usr/bin/python3 -I -B configure.py --upgrade-plugin`. Reload plugins in Cage. Check for Agent Cast 1.6.1 and the phrase “仅在用户明确要求或同意协作后调用” (only after a user request or consent) in the tool description. If a project still encourages unsolicited delegation or forbids overlap, [update its rules](docs/GUIDE.en.md#updates-and-maintenance) before starting a fresh Claude Code chat.
 
 ### Common tasks
 
@@ -116,7 +116,7 @@ Upgrading? Update the checkout in place and run `/usr/bin/python3 -I -B configur
 | Avoid duplicate calls | Send only the necessary context. Each plugin process skips identical successful consultations per recipient for three minutes. Explicitly request a fresh calculation to repeat one |
 | Collect a slow reply | If you see `pending`, ask Claude to collect the result in the same chat. `agent_cast_result` uses a single-use code valid for 15 minutes in the same plugin process. It makes no new call to Codex or Gemini |
 | Get a deeper review or a small implementation | Ask for a deep review or say “Use Codex in work mode to create a new source file.” Codex writes to a fresh folder for you to inspect |
-| Reduce prompts | Cage asks each time by default. Select **Plugins → Agent Cast → Permissions → Always allow** to skip prompts for routine consultations and retrieval. Copy requests, file generation, deep review and forced recalculation still require confirmation. [Permissions and limits](docs/GUIDE.en.md#plugin-permissions) |
+| Reduce prompts | Cage asks each time by default. Select **Plugins → Agent Cast → Permissions → Always allow** to skip prompts for routine consultations and retrieval. You can also opt in to unattended copy requests on this Mac. [Permissions and limits](docs/GUIDE.en.md#plugin-permissions) |
 | Start a separate round with all three | Unlock Cage and double-click `Agent Cast.command` and enter a task. The launcher always asks both assistants. Claude plans and reviews the work. Look for `RESULT.md` in the run folder under `runs/`. [Launcher options](docs/GUIDE.en.md#standalone-mac-launcher) |
 
 **The standalone launcher and Claude quota checks** require an empty, registered default Cage workspace at `~/.claude-cage-downloads`. If either fails, check the default folder in Cage and move any downloads you want to keep to a safe location. Consultations in a Claude chat work without this empty folder.
