@@ -16,7 +16,7 @@ Put the papers, drafts or experiment records you need in the project folder and 
 | Prepare a figure or talk | What comparison should the reader see? State it in one sentence, choose a chart and label the units and uncertainty. Trace each series to its results file and leave instructions for regenerating the figure. |
 | Revise a paper | Find the weakest claim in the Results section. Point to the relevant figure and source record, suggest wording the evidence supports and tell me what would justify the original wording. |
 
-Run literature searches in a client with access to the web or the relevant databases. When full text is unavailable, keep the search query and flag the source for follow-up. A routine Agent Cast consultation sends a brief. To read full papers, run scripts or save edits, open the project with the assistant doing that work.
+Run literature searches in a client with access to the web or the relevant databases. When full text is unavailable, keep the search query and flag the source for follow-up. A routine Agent Cast consultation sends a brief. When Claude is the current writer, you can ask it to read the full paper, consult the other assistants and save the checked revisions to the draft in the same conversation.
 
 ## Revising a paper
 
@@ -27,7 +27,7 @@ A reviewer may question the design, implementation and wording in the same comme
 Add a request in the same conversation when you need it.
 
 - **Study design**　Ask Gemini to review a brief description of the question and existing controls. Which alternative explanation remains? Recommend one change that would best distinguish the explanations.
-- **Implementation**　Ask Codex to compare the method description with relevant pseudocode. Identify discrepancies that could affect the conclusion and suggest a test to expose them. For a repository inspection or a test run, use Project Handoff to switch to Codex.
+- **Implementation**　Ask Codex to compare the method description with relevant pseudocode. Identify discrepancies that could affect the conclusion and suggest a test to expose them. Claude can test the suggestion in the current project. Use Project Handoff if you need Codex itself to inspect the repository, edit the code and run tests.
 - **Submission**　Ask Claude to check the saved results against the text and captions and map each response to the change in the manuscript. If Gemini polishes the prose, preserve every qualification. Keep unfinished experiments on the to-do list.
 
 The current assistant can handle wording changes alone. Share just the excerpt needed for a second opinion and reuse findings you already have.

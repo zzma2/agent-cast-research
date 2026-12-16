@@ -2,7 +2,7 @@
 
 [简体中文](GUIDE.md) · **English** · [Home](../README.en.md)
 
-For advice, start in Claude Code inside Cage. Agent Cast sends a task brief to Codex or Gemini (Antigravity) on your Mac and brings the reply back. For edits, choose one assistant in Project Handoff. You can start with any of the three.
+For advice, start in Claude Code inside Cage. Agent Cast sends a task brief to Codex or Gemini (Antigravity) on your Mac and brings the reply back. Claude can check the reply and save a draft or edit code in the current project. Use Project Handoff when another assistant needs to work directly in the folder.
 
 [Install on macOS](../README.en.md#install-on-macos) · [Connect the native plugin](../README.en.md#connect-the-native-plugin) · [Project handoff](#project-handoff) · [Quota interruptions](#when-quota-runs-out)
 
@@ -34,7 +34,8 @@ Tell Claude who should do what, or leave the choice open. A one-off assignment a
 | Check a pairing algorithm or find counterexamples | Ask Codex |
 | Propose an independent control or draft a reply | Ask Gemini |
 | Request two independent reviews | Use `both` with a shared summary and separate assignments |
-| Edit scripts, inspect the project or run experiments | Stop the current writer and use Project Handoff |
+| Ask for prose or code and have Claude apply it | Specify the destination and checks in chat. Claude needs write access and must be the current writer |
+| Have another assistant open the project, edit scripts or run experiments directly | Stop the current writer and use Project Handoff |
 
 **Control cost and retries**
 
@@ -56,7 +57,11 @@ Open Claude Code inside Cage. Reconnect `computer` via `/mcp` or start a new ses
 
 > Ask Gemini to draft a reply from the approved results summary. Check every number against the table and flag claims that need qualifications.
 
-For real experiments use [desktop handoff](#desktop-handoff-and-files). See [how to divide a revision](RESEARCH.en.md#revising-a-paper).
+**Have Claude save the result.** Open the authorized project inside Cage with Claude as the current writer. After asking for a draft, you can follow up in the same chat.
+
+> After checking the text, save the revision as `response-draft.md` and preserve the original. Tell me which claims changed and which numbers still need checking.
+
+The filename tells Claude where to save the draft. Gemini only needs the relevant text. For an existing implementation, ask Claude to share the necessary snippet with Codex, review the suggested changes and apply and test them in the project. If Codex needs to inspect the repository and run experiments itself, use [Project Handoff](#desktop-handoff-and-files).
 
 The Claude Code tool is `mcp__computer__agent_cast`. Where available, type `/mcp__computer__agent-cast` followed by your request. In Claude Desktop look for Agent Cast under computer in the “/” or “+” menu. The entry point can differ by client.
 

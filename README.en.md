@@ -28,22 +28,24 @@ These starting points draw on [Khazix’s collaboration guide](https://x.com/Kha
 
 > Our client retries every timed-out request. Ask Codex when that could make a job run twice. Have Gemini independently design a way to prevent duplicate submissions. Compare their recommendations and list the tests we need before release. Leave the code unchanged for now.
 
-On your next turn, you can say “Ask only Gemini this time” or “Handle this yourself.” See [research prompts by stage](docs/RESEARCH.en.md#start-with-the-task-at-hand) and [paper revision](docs/RESEARCH.en.md#revising-a-paper).
+**Ask Claude to apply the result.** Once Claude has the project open inside Cage with write access, continue in the same chat.
+
+> Ask Codex to write a standalone regression test for duplicate submissions. Check whether it reproduces the problem, adapt it to this project and run the relevant tests. Tell me which files changed and what remains unverified.
 
 <picture>
   <source media="(max-width: 670px)" srcset="docs/workflow-mobile.en.svg">
   <img src="docs/workflow.en.svg" width="1060" alt="Claude plans and verifies inside Cage. Agent Cast sends a brief to Codex or Gemini on the Mac and returns replies to the original conversation. Stop editing before the next assistant takes over the same folder.">
 </picture>
 
-**For advice, stay in the chat.** A normal consultation sends a short text brief without automatically sharing the project folder. Claude checks the replies and explains what to adopt.
+**Stay in the chat while Claude edits.** A consultation sends only the necessary text. Gemini can draft prose and Codex can suggest changes to a snippet. If you explicitly request a small implementation, Codex can also create source files in a separate empty folder and return their contents to Claude. Ask Claude to review the result and create or update files in your project.
 
-**For edits to existing files, hand off the project.** You choose who works in the same folder next. Any of the three can lead a project. Only Claude inside Cage can dispatch work through the native chat plugin.
+**Use [Project Handoff](#hand-off-a-project) to change who works directly in the folder.** For instance, Codex can open the repository, edit the code and run experiments, or Gemini can take over writing when Claude runs out of quota. Any of the three can lead a project. Only Claude inside Cage can dispatch work through the native chat plugin.
 
 ## Install on macOS
 
 ### Set up the clients
 
-For advice in a Claude chat, finish this section and connect the plugin below. Add [Cast Meter](#hand-off-a-project) when you want to check quota or give another assistant the project files to edit.
+To delegate from a Claude chat and have Claude apply the results, finish this section and connect the plugin below. Add [Cast Meter](#hand-off-a-project) when you want to check quota or give another assistant the project files to edit.
 
 **1. Prepare the Mac.** Run shell commands in **Terminal on your Mac**. Press ⌘ Space and search for Terminal. Check for [Apple’s Command Line Tools](https://developer.apple.com/documentation/xcode/installing-the-command-line-tools/).
 

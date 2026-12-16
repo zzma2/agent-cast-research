@@ -28,22 +28,24 @@
 
 > 我们的客户端遇到超时就重发请求。请 Codex 找出可能导致任务重复执行的情况，让 Gemini 独立设计防重复提交的方案。你比较两份意见，列出上线前要补的测试，先别改代码。
 
-随时可以改成「这次只问 Gemini」或「你自己做」。更多用法见[从读论文到写作](docs/RESEARCH.md#从当前任务开始)和[论文返修](docs/RESEARCH.md#论文返修中的三家协作)。
+**让 Claude 把结果写进项目。** 如果 Claude 已在 Cage 内打开项目并有写入权限，可以在同一对话接着安排实现。
+
+> 请 Codex 针对重复提交写一个独立的回归测试。你核对测试能否复现问题，把合适的代码放进当前项目，运行相关测试，告诉我改了哪些文件、哪些还没验证。
 
 <picture>
   <source media="(max-width: 670px)" srcset="docs/workflow-mobile.svg">
   <img src="docs/workflow.svg" width="1060" alt="Cage 内的 Claude 负责规划和核验。Mac 上的 Agent Cast 将任务摘要发给 Codex 或 Gemini，再把建议带回原对话。交接时先停止写入，再选择下一位助手继续处理同一项目。">
 </picture>
 
-**想听意见，用对话咨询。** Agent Cast 的普通咨询只发送简短的任务文字，不会自动共享项目目录。Claude 收到回复后负责核验、取舍和汇总。
+**Claude 负责写入时，留在原对话。** 普通咨询只传必要文字。Gemini 可以起草文稿，Codex 可以根据代码片段给出修改建议。明确要求生成小段源码时，Codex 还能在独立空目录里创建文件，把源码内容交回 Claude。由 Claude 核对后按你的要求新建或修改项目文件。
 
-**要改现有文件，用项目接手。** 你选择下一位助手，它在同一目录里继续工作。三家都能担任项目主持人，原生对话中的 Agent Cast 调度由 Cage 内的 Claude 发起。
+**要换人直接操作项目，再用[项目接手](#用菜单栏交接项目)。** 比如让 Codex 自己打开仓库、改代码并跑实验，或者 Claude 额度用完后让 Gemini 接着写。三家都能主持项目，原生对话里的 Agent Cast 调度由 Cage 内的 Claude 发起。
 
 ## 在 Mac 上安装完整工作流
 
 ### 准备客户端
 
-只想在 Claude 对话里请另外两家帮忙，完成本节和下一节就能用。看额度或让另一家直接改项目文件时，再安装 [Cast Meter](#用菜单栏交接项目)。
+在 Claude 对话里分工并由 Claude 写入项目，完成本节和下一节即可。看额度或让另一家直接改项目文件时，再安装 [Cast Meter](#用菜单栏交接项目)。
 
 **1. 准备 Mac。** 以下命令都在 **Mac 自带的「终端」** 中运行。按 ⌘ 空格，搜索「终端」。先检查 [Apple 命令行工具](https://developer.apple.com/documentation/xcode/installing-the-command-line-tools/)。
 

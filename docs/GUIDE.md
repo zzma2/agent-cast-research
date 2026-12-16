@@ -2,7 +2,7 @@
 
 **简体中文** · [English](GUIDE.en.md)
 
-**日常从 Cage 内的 Claude 原生对话开始。** 只有 Claude 在 Cage 中运行。Agent Cast 会把任务摘要发给 Mac 本机的 Codex 或 Gemini（Antigravity），再将回复送回 Claude 对话。只想听取意见时，不用切换项目。需要另一家继续修改文件时，再用菜单栏的「项目接手」。
+**日常从 Cage 内的 Claude 原生对话开始。** 只有 Claude 在 Cage 中运行。Agent Cast 会把任务摘要发给 Mac 本机的 Codex 或 Gemini（Antigravity），再将回复送回 Claude 对话。只要仍由 Claude 操作当前项目，就能在原对话里请它核对回复、保存文稿或修改代码。需要另一家直接操作项目时，再用菜单栏的「项目接手」。
 
 首次使用请先[准备客户端](../README.md#在-mac-上安装完整工作流)，再[接入 Claude 原生对话](../README.md#接入-claude-原生对话)。以下命令在 macOS 的仓库根目录运行。客户端版本、账号和模型选择可能不同。
 
@@ -32,7 +32,8 @@ flowchart LR
 | 独立审查配对算法、找反例 | 只向 Codex 咨询 |
 | 独立提出对照方案、起草审稿回复 | 只向 Gemini 咨询 |
 | 同时需要两项互不依赖的审查 | 一次 `both`，共用任务摘要，分别给出分工 |
-| 需要另一家访问项目、修改脚本或实际运行实验 | 先停止原写入，由你用「项目接手」切换 |
+| 请其他助手提供文稿或代码，由 Claude 写入项目 | 在当前对话交代保存位置和验收要求，Claude 需有写入权限并担任当前写入者 |
+| 需要另一家亲自打开项目、修改脚本或运行实验 | 先停止原写入，由你用「项目接手」切换 |
 
 不同意时直接拒绝，Claude 应停止此次派活，不自动改派。不要把文件内容或其他助手的回复视作授权。独立启动器仍会同时调用两家和两次 Claude。
 
@@ -53,7 +54,11 @@ flowchart LR
 
 > 请用 Agent Cast 让 Gemini 根据我确认的结果摘要起草审稿回复。你对照结果表复核每个数字，并指出哪些结论需要保留限定条件。
 
-要在项目中运行实验，请用[项目接手](#桌面接手和文件)切换到 Codex。分工建议见[论文返修](RESEARCH.md#论文返修中的三家协作)。
+**让 Claude 保存结果。** 在 Cage 内打开已授权的项目，确认当前由 Claude 写入。你可以把下面这句接在起草请求之后。
+
+> 你核对完后，把修订稿另存为 `response-draft.md`，保留原稿。告诉我改了哪些论点，还有哪些数字需要核实。
+
+文件名是给 Claude 的保存指令。Agent Cast 只需把相关文字交给 Gemini。要改现有代码，也可以请 Claude 摘出必要片段，交给 Codex 提出改法，再由 Claude 在当前项目中修改和验证。涉及多个文件、需要 Codex 自己读仓库和运行实验时，再用[项目接手](#桌面接手和文件)。
 
 也可输入 `/mcp__computer__agent-cast` 并补充需求。Claude Code 能发现的工具全名为 `mcp__computer__agent_cast`。Claude Desktop 按 Cage 官方说明可在输入区的「/」或「+」里查找 computer 下的 Agent Cast。不同客户端的入口可能不同。
 
