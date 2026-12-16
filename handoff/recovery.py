@@ -7,7 +7,7 @@ from pathlib import PurePosixPath
 # Only ordinary relative names are candidates for the short, model-visible list.
 IGNORED={'node_modules','__pycache__','venv','coverage','deriveddata','vendor',
          'target','dist','build','cache','logs','__macosx'}
-CONTROL={'agents.md','claude.md','gemini.md','writer.md','progress.md'}
+CONTROL={'agents.md','claude.md','gemini.md','writer.md','progress.md','科研路线.md'}
 SKIP=re.compile(r'(?i)密码|凭据|密钥|私钥|恢复码|口令|助记词|令牌|认证|'
                 r'password|secret|api[_ -]?key|token|credential|keychain|id_rsa|'
                 r'^(?:tmp|temp)$|\.(?:log|key|crt|pem|p12|pfx|der|tmp|pyc|swp|bak)$')

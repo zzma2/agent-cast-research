@@ -73,6 +73,7 @@ final class Handoff:NSObject,NSWindowDelegate,NSTextFieldDelegate {
     let detail=NSTextField(labelWithString:"")
     let save=NSButton(),launch=AccentButton(),bind=NSButton(),refresh=NSButton(),folder=NSButton(),create=NSButton()
     let closeCopy=NSButton(),startCopy=NSButton(),files=NSButton(),front=NSButton()
+    let tasks=NSButton(),papers=NSButton()
     let mode=NSSegmentedControl(labels:["桌面端","终端"],trackingMode:.selectOne,target:nil,action:nil)
     var modal=false
     var session:String {row["session"] as? String ?? ""}
@@ -152,12 +153,16 @@ final class Handoff:NSObject,NSWindowDelegate,NSTextFieldDelegate {
             b.font = .systemFont(ofSize:14,weight:.medium)
             add(b,18+CGFloat(i*174),433,172,39)
         }
-        label(NSTextField(labelWithString:""),"打开方式",24,489,81,13,.medium)
+        label(NSTextField(labelWithString:""),"打开",24,489,38,13,.medium)
         mode.target=self;mode.action=#selector(changeMode)
         mode.selectedSegment=0
-        add(mode,104,482,193,33)
+        add(mode,63,482,151,33)
+        button(tasks,"任务分工…",221,481,105,#selector(taskDialog))
+        button(papers,"检索文献…",325,481,105,#selector(paperDialog))
+        tasks.toolTip="为当前助手复制任务指令。可切换日常、研究阶段和协作方式。"
+        papers.toolTip="手动输入公开关键词，在 Mac 本地检索题录。"
         files.toolTip="把选定文件的副本放进本项目的「资料」目录，可在 Cage 中读取。"
-        button(files,"添加文件…",409,481,129,#selector(addFiles))
+        button(files,"添加文件…",429,481,109,#selector(addFiles))
         folder.toolTip="用 Finder 查看项目文件。选中文件按空格可预览。"
         label(message,"",24,518,508,12,.regular,.secondaryLabelColor,49)
         line(573)
@@ -243,11 +248,74 @@ final class Handoff:NSObject,NSWindowDelegate,NSTextFieldDelegate {
         launch.needsDisplay=true
         launch.isEnabled=(held && !loading) || (free && ok && members.contains(selected) && (selected != "claude" || healthy))
         startCopy.isEnabled=valid;closeCopy.isEnabled=valid
+        tasks.isEnabled=valid && !loading
+        papers.isEnabled = !loading
     }
     func controlTextDidChange(_ obj:Notification){controls();hint()}
     @objc func changeMode(){controls();hint()}
     @objc func choose(_ b:NSButton){
         selected=members[b.tag];controls();hint()
+    }
+    @objc func taskDialog(){
+        guard valid && !loading else{return}
+        modal=true;defer{modal=false}
+        let who=held ? ownerID:(selected.isEmpty ? ownerID:selected)
+        let data=bridge(["action":"options"])
+        guard let stages=data["stages"] as? [String],let topics=data["topics"] as? [String],
+              let modes=data["modes"] as? [String] else{tell(unavailable,.systemRed);return}
+        let alert=NSAlert()
+        alert.messageText="任务分工 · "+titleFor(who)
+        alert.informativeText="粘贴指令并补充问题，再发送。不会切换写入者。"+(who=="claude" ? "默认仅本次，可选本对话沿用。派活逐次确认。":"当前助手独立处理。需要派活请先切回 Claude。")
+        let v=TopView(frame:NSRect(x:0,y:0,width:360,height:119))
+        func menu(_ name:String,_ items:[String],_ y:CGFloat)->NSPopUpButton{
+            let l=NSTextField(labelWithString:name)
+            l.frame=NSRect(x:0,y:y+6,width:83,height:22);v.addSubview(l)
+            let pick=NSPopUpButton(frame:NSRect(x:83,y:y,width:277,height:31),pullsDown:false)
+            pick.addItems(withTitles:items);v.addSubview(pick);return pick
+        }
+        let stage=menu("当前任务",stages,2)
+        let topic=menu("研究视角",topics,42)
+        let policy=menu("协作方式",who=="claude" ? modes + ["自动按需 · 本对话","手动点名 · 本对话"]:["只用当前助手"],82)
+        alert.accessoryView=v
+        alert.addButton(withTitle:"复制指令")
+        alert.addButton(withTitle:"取消")
+        guard alert.runModal() == .alertFirstButtonReturn else{return}
+        let choice=policy.titleOfSelectedItem ?? ""
+        let out=bridge(["action":"compose","stage":stage.titleOfSelectedItem ?? "",
+            "topic":topic.titleOfSelectedItem ?? "","mode":choice.components(separatedBy:" · ")[0],
+            "scope":choice.hasSuffix(" · 本对话") ? "chat":"once","who":who])
+        guard let text=out["prompt"] as? String else{tell("未生成指令，请刷新后重试。",.systemOrange);return}
+        let pb=NSPasteboard.general;pb.clearContents();pb.setString(text,forType:.string)
+        tell("已复制 · "+(stage.titleOfSelectedItem ?? "")+" · "+(policy.titleOfSelectedItem ?? "")+"。在 "+titleFor(who)+" 的同一项目中粘贴，补充具体任务再发送。",.systemGreen)
+    }
+    @objc func paperDialog(){
+        guard !loading else{return}
+        modal=true;defer{modal=false}
+        let dialog=NSAlert()
+        dialog.messageText="检索公开文献"
+        dialog.informativeText="本机将把下面的关键词发送给 Europe PMC 和 Crossref，每处最多 15 条。不要输入患者信息或保密内容。不读取项目，不调用模型。"
+        let input=MemoField(frame:NSRect(x:0,y:0,width:370,height:28))
+        input.placeholderString="例如  language model tool use"
+        input.isEditable=true;input.isSelectable=true;input.usesSingleLineMode=true
+        dialog.accessoryView=input
+        dialog.addButton(withTitle:"发送关键词并检索")
+        dialog.addButton(withTitle:"取消")
+        dialog.window.initialFirstResponder=input
+        guard dialog.runModal() == .alertFirstButtonReturn else{return}
+        let query=input.stringValue.trimmingCharacters(in:.whitespacesAndNewlines)
+        guard !query.isEmpty else{tell("未输入关键词，没有发送。");return}
+        let name=current,token=session
+        tell("正在检索公开题录，完成后可预览并选择是否导入。")
+        update(["action":"literature","query":query]){[self] out in
+            if let e=out["problem"] as? String{tell(e,.systemOrange);return}
+            guard let file=out["file"] as? String,let n=out["count"] as? Int,let report=out["report"] as? String else{tell(unavailable);return}
+            let url=URL(fileURLWithPath:file)
+            NSWorkspace.shared.activateFileViewerSelecting([url])
+            tell(report+"。合并后 \(n) 条，未读全文。已在 Finder 显示 CSV 和 RIS。",.systemGreen)
+            if name==current && token==session && files.isEnabled && window.isVisible {
+                if confirm("导入候选题录到「"+name+"」？",report+"。CSV 包含检索词和 \(n) 条题录。导入后项目内所有助手均可读取。取消则只保存在本机。","导入 CSV"){importFiles([url])}
+            }
+        }
     }
     @objc func copyWords(_ sender:NSButton){
         let pb=NSPasteboard.general

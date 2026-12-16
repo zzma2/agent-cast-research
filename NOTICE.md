@@ -8,6 +8,9 @@
 
 ## 设计参考与外部依赖
 
+- 科研阶段与证据核对参考 [Academic Research Skills](https://github.com/Imbad0202/academic-research-skills) 的分阶段研究方法和本地 paper-search 技能的多源题录字段设计。面板与检索模块独立实现，不打包技能代码。
+- 文献题录来自 [Europe PMC REST 服务](https://europepmc.org/RestfulWebService) 和 [Crossref REST API](https://www.crossref.org/documentation/retrieve-metadata/rest-api/)。各来源的收录范围及元数据许可可能不同。
+
 - [T3 Code](https://github.com/pingdotgg/t3code) 的[用量展示](https://t3.codes/docs/usage)和 [Antigravity 用量读取器](https://github.com/pingdotgg/t3code/blob/6782b7d5a6d88eb67aba3553d6a358bec18c5f03/apps/server/src/provider/Drivers/antigravityUsageReader.ts)。参考字段含义和估算口径，使用 Python 实现。感谢 T3 Tools Inc.，见[上游 MIT 许可](https://github.com/pingdotgg/t3code/blob/6782b7d5a6d88eb67aba3553d6a358bec18c5f03/LICENSE)。不依赖 T3 常驻服务。
 - [Claude Cage](https://claude-cage.com/) 提供隔离环境。[工作台](https://claude-cage.com/docs/workbench/)、[插件与审批](https://claude-cage.com/docs/plugins/)、[网络检查](https://claude-cage.com/docs/network/)、[Agent 接口](https://claude-cage.com/docs/agent/)、[Claude Desktop](https://claude-cage.com/docs/desktop/)。
 - [Anthropic Claude Code](https://code.claude.com/docs/en/overview)、[OpenAI Codex CLI](https://developers.openai.com/codex/cli/)、[Google Antigravity CLI](https://antigravity.google/docs/cli/overview)、[Antigravity 项目](https://antigravity.google/docs/projects/) 分别提供主控、代码执行和独立评审能力。

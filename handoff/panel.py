@@ -128,6 +128,15 @@ def dispatch(req):
     p.directories()
     action=req['action']
     name=req.get('name','')
+    if action=='literature':
+        import literature
+        if set(req)!={'action','query'}:raise p.Stop('检索只接受公开关键词。')
+        try:return literature.search(req['query'],p.ROOT)
+        except ValueError:raise p.Stop('请输入 2–160 个字符的公开检索词，不含链接、凭据、个人信息或特殊符号。')
+    if action=='options':
+        return p.flow.catalog()
+    if action=='compose':
+        return dict(prompt=p.flow.compose(req['stage'],req['topic'],req['mode'],req['who'],req.get('scope','once')))
     if action=='view':
         items=names()
         if not items:return dict(projects=[])
