@@ -109,14 +109,21 @@ class Workflow(unittest.TestCase):
         config=root/'var/config.json'
         config.write_text(json.dumps(cfg))
         def orchestrate(prompt,payload):
+            snap,=(root/'var/activity').glob('*.json')
+            state=json.loads(snap.read_text())
             if 'answers' not in payload:
+                self.assertEqual(state['phase'],'planning')
                 result=json.dumps(dict(initial='已独立计算',codex='核对均值',antigravity='复核缺失值'))
             else:
+                self.assertEqual(state['phase'],'reviewing')
+                self.assertEqual({v["state"] for v in state['members'].values()},{'done'})
                 self.assertEqual(set(payload['answers']),set(team.WORKERS))
                 result='样本量 3，均值 0.5667 '+' '.join(payload['answers'].values())
             return dict(model=['fixture'],result=result)
         with patch.multiple(team,ROOT=root,CONFIG=config,claude=orchestrate),contextlib.redirect_stdout(io.StringIO()):
             run=team.launch(team.DEMO,demo=True)
+        snap,=(root/'var/activity').glob('*.json')
+        self.assertEqual(json.loads(snap.read_text())['phase'],'complete')
         self.assertIn('0.5667',(run/'RESULT.md').read_text())
         self.assertTrue((run/'codex.json').is_file())
         self.assertTrue((run/'antigravity.json').is_file())

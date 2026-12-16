@@ -22,7 +22,7 @@ class Localization(unittest.TestCase):
             self.assertNotIn('%',value.replace('%@',''))
             self.assertTrue(value.strip(),key)
             self.assertNotRegex(value,r'[\u4e00-\u9fff]')
-        for source in ['main.swift','Handoff.swift']:
+        for source in ['main.swift','Handoff.swift','Activity.swift']:
             text=(ROOT/'meter'/source).read_text()
             for literal in re.findall(r'\btr\(("(?:\\.|[^"\\])*")',text):
                 self.assertIn(json.loads(literal),self.catalog)

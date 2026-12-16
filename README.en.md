@@ -4,7 +4,7 @@
 
 **In Claude Code inside Cage, say “Bring in Codex and Gemini for this task. You divide the work.” Each works in a separate project copy on the Mac. Claude reviews the diffs, resolves conflicts and merges as requested in the same chat.**
 
-This macOS workflow is for researchers and developers in mainland China and elsewhere who use Claude through [Cage](https://claude-cage.com/). With **Agent Cast**, you decide when to collaborate. Assign roles or leave the split to Claude. **Cast Meter** shows quota in the menu bar and lets another assistant pick up the same project.
+This macOS workflow is for researchers and developers in mainland China and elsewhere who use Claude through [Cage](https://claude-cage.com/). With **Agent Cast**, you decide when to collaborate. Assign roles or leave the split to Claude. **Cast Meter** shows live activity and quota in the menu bar and lets another assistant pick up the same project.
 
 ![A fox checks experiment notes with a magnifying glass while a kitten reviews code and an owl holds up a chart.](docs/images/collaboration.jpg)
 
@@ -107,7 +107,7 @@ Check the recipient and summary in Cage, then approve this request. **Look for a
 
 **What goes into a full copy?** The plugin filters by file type and safety rules, skipping hidden paths, data directories and binary attachments. There is no fixed file count or single-file quota. A 128 MiB guard applies to the input snapshot, counting shared files once. Collect long diffs in parts. [Scope, conflict handling and troubleshooting](docs/GUIDE.en.md#independent-project-copies)
 
-Upgrading? Update the checkout in place and run `/usr/bin/python3 -I -B configure.py --upgrade-plugin`. Reload plugins in Cage. Check for Agent Cast 1.6.1 and the phrase “仅在用户明确要求或同意协作后调用” (only after a user request or consent) in the tool description. If a project still encourages unsolicited delegation or forbids overlap, [update its rules](docs/GUIDE.en.md#updates-and-maintenance) before starting a fresh Claude Code chat.
+Upgrading? Update the checkout in place and run `/usr/bin/python3 -I -B configure.py --upgrade-plugin`. Reload plugins in Cage. Check for Agent Cast 1.7.0 and the phrase “仅在用户明确要求或同意协作后调用” (only after a user request or consent) in the tool description. If a project still encourages unsolicited delegation or forbids overlap, [update its rules](docs/GUIDE.en.md#updates-and-maintenance) before starting a fresh Claude Code chat.
 
 ### Common tasks
 
@@ -125,16 +125,18 @@ Claude stays inside Cage. Codex and Gemini use the Mac’s network and their own
 
 ## Hand off a project
 
-Build **Cast Meter** from the repository root to check quota and switch writers. Leave the app there so it can find the scripts it uses.
+Build **Cast Meter** from the repository root to follow live activity, check quota and switch writers. Leave the app there so it can find the scripts it uses.
 
 ```sh
 zsh meter/build.sh && open "./Cast Meter.app"
 ```
 
-The app opens in the menu bar without a main window. **Click Quota in the menu bar to see usage. Right-click to open Project Handoff.** The upper panel shows remaining quota and reset times for each available five-hour or seven-day window. The lower panel shows Codex usage and Gemini estimates for Agent Cast requests over the last seven days. The screenshots use fictional data. Click either to enlarge it.
+**Click Quota in the menu bar during a run to see live activity. Right-click for Project Handoff.** For example, Claude may be waiting while Codex runs tests and Gemini edits files. The open panel reads local status once a second without asking the models for updates or spending extra tokens. When you see “Ready to collect,” ask Claude to collect the result in the original chat.
+
+The panel shows the [last activity Agent Cast can observe](docs/GUIDE.en.md#live-activity). In native chat, “Results delivered” is the last visible step. Check the conversation for the final merge. Quotas and reset times appear above, with seven-day usage below. The screenshots use fictional data. Click either to enlarge it.
 
 <p align="center">
-  <a href="docs/images/quota-en.png"><img src="docs/images/quota-en.png" width="334" alt="Cast Meter showing five-hour and seven-day quota remaining, reset times and recent usage for the three assistants"></a>
+  <a href="docs/images/quota-en.png"><img src="docs/images/quota-en.png" width="283" alt="Quota and elapsed time in Cast Meter. Claude waits as Codex runs tests and Gemini edits files"></a>
   <a href="docs/images/handoff-en.png"><img src="docs/images/handoff-en.png" width="438" alt="Project Handoff showing progress and the next step for ScoreCheck, ready to pass from Claude to Codex"></a>
 </p>
 

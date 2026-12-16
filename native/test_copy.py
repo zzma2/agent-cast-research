@@ -157,11 +157,14 @@ class Copies(unittest.TestCase):
         data=json.loads(r['content'][0]['text'])
         full=data['answers']['codex']['diff']
         self.assertIn('pending',data)
+        path,=(self.root/'var/activity').glob('*.json')
+        self.assertEqual(json.loads(path.read_text())['phase'],'ready')
         with patch.object(m.project_copy,'edit',side_effect=AssertionError):
             while data.get('pending'):
                 r=m.invoke('agent_cast_result',dict(pending=data['pending']))
                 data=json.loads(r['content'][0]['text'])
                 full+=data['answers']['codex']['diff']
+        self.assertEqual(json.loads(path.read_text())['phase'],'returned')
         self.assertIn('+line 4999',full)
         self.assertFalse(m.PENDING)
 
@@ -350,6 +353,30 @@ class Copies(unittest.TestCase):
             cfg.write_text(json.dumps(g))
             self.assertTrue(self.run_copy()['isError'])
             worker.assert_not_called()
+
+    def test_observe_both_clis_without_leaking_event_details(self):
+        import time
+        with patch.object(m,"WAIT_SECONDS",0):
+            r=self.run_copy(task="observe")
+            key=json.loads(r['content'][0]['text'])['pending']
+        seen=set()
+        job=m.PENDING[key][1]
+        while not job.done():
+            for f in (self.root/'var/activity').glob('*.json'):
+                raw=f.read_text()
+                self.assertNotIn("private-detail",raw)
+                self.assertNotIn(str(self.base),raw)
+                for member,status in json.loads(raw)['members'].items():
+                    seen.add((member,status['state']))
+            time.sleep(.02)
+        job.result(timeout=4)
+        result=m.invoke('agent_cast_result',dict(pending=key))
+        self.assertFalse(result['isError'],result)
+        self.assertEqual(json.loads(result['content'][0]['text'])['failed'],[])
+        self.assertNotIn('private-detail',str(result))
+        self.assertIn(('codex','testing'),seen)
+        self.assertIn(('gemini','editing'),seen)
+        self.assertIn(('gemini','reading'),seen)
 
     def test_config_and_schema(self):
         tool=m.rpc(dict(method='tools/list'))['tools'][0]

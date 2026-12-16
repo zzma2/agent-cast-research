@@ -91,6 +91,14 @@ Tell Claude what to achieve, what to leave untouched and how to check the work. 
 
 If checksums, directory identity, permission or sync checks fail, verify the source version first. Do not resubmit automatically. Successful requests with the same recipient, task, brief, project and file digests are skipped for three minutes. Collecting a pending result rechecks the source. The plugin cleans temporary copies after the task and keeps only local session IDs for metering. External clients and providers may retain history.
 
+## Live activity
+
+After dispatching from Claude in Cage or using the standalone launcher, click Quota in the menu bar. For an existing installation, [upgrade the plugin and rebuild Cast Meter](#updates-and-maintenance). Click the run counter to switch between multiple rounds.
+
+- **Native chat.** Claude’s column shows waiting, ready for collection and delivery. Ask Claude to collect a ready result in the original chat without dispatching again. “Results delivered” confirms the plugin returned the results. The standalone launcher can also show Claude planning and reviewing.
+- **Codex and Gemini.** Ordinary consultations show consulting, replied or failed. In copy mode the panel uses recent client events to show reading, editing or running tests. Labels can lag or skip short actions. Check the review for actual test outcomes and accepted edits. Separate desktop sessions are outside this view.
+- **Local refresh.** The open panel reads local status once a second and stops when closed. Inspired by [Agent Cast’s progress logs](https://github.com/KKKKhazix/khazix-skills/blob/main/agent-cast/cast.py), the activity snapshots in `var/activity/` contain only stages and times. They stay outside Cage and trigger no model requests. Finished rounds appear for about 90 seconds. Subsequent runs clean up snapshots older than 30 minutes.
+
 ## Check quota
 
 Open `Cast Meter.app` and click Quota in the menu bar. With the optional login item, `~/Library/LaunchAgents/local.agentcast.quotameter.login.plist` launches the app once at login. After quitting, reopen it manually. Keep it with the checkout.

@@ -137,6 +137,9 @@ def install_plugin(root,home,*,upgrade=False):
     v16={'server.py':'0f029c55476c55c88b3bee33d1e7aa763386b9c5cb49854350fea75992c73f0f',
          'plugin.json':'35ef1059bc1ecd45d059e214be77c728147ddfb562e97e42c63df2dd25a8c7a7',
          'i18n.json':'bee9ce1c8f1affe354ce3ffd9c440952295cd6ffb67f045bb8b30143456e1ec6'}
+    v161={'server.py':'a71d04fb224e300275b129a78cf32e97073cfc30fdcd022751fd7a8a8f62e631',
+          'plugin.json':'8043e8d6aa7d71cbdabffac84ae31a8b0b2e128dcb69a397e74b8ee69f3e8613',
+          'i18n.json':'ac52ba120b57e2fe2e4c68e1bc5e190640af88cfe9cd8efdcc06d0eb2126bef7'}
     old={}
     for name,data in files.items():
         f=dest/name
@@ -152,7 +155,7 @@ def install_plugin(root,home,*,upgrade=False):
             matched=next((b for b in bindings if b.encode() in raw),None)
             if not matched:raise ValueError('插件绑定其他目录，未覆盖')
             normalized=raw.replace(matched.encode(),marker.encode(),1)
-        if hashlib.sha256(normalized).hexdigest() not in (known[name],v12[name],v13[name],v14[name],v15[name],v16[name]):
+        if hashlib.sha256(normalized).hexdigest() not in (known[name],v12[name],v13[name],v14[name],v15[name],v16[name],v161[name]):
             raise ValueError('插件有自定义修改，未覆盖')
         old[name]=raw
     def replace(name,data):

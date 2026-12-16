@@ -16,11 +16,11 @@ cat > "$app/Contents/Info.plist" <<'EOF'
 <key>CFBundleLocalizations</key><array><string>en</string><string>zh-Hans</string><string>zh-Hant</string></array>
 <key>CFBundleIdentifier</key><string>local.agentcast.quotameter</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>1.9</string>
-<key>CFBundleVersion</key><string>10</string>
+<key>CFBundleShortVersionString</key><string>2.0</string>
+<key>CFBundleVersion</key><string>11</string>
 <key>LSUIElement</key><true/>
 <key>NSHighResolutionCapable</key><true/>
 </dict></plist>
 EOF
-swiftc -module-cache-path "$PWD/var/swift-cache" meter/main.swift meter/Handoff.swift meter/Locale.swift -o "$app/Contents/MacOS/CastMeter"
+swiftc -module-cache-path "$PWD/var/swift-cache" meter/main.swift meter/Activity.swift meter/Handoff.swift meter/Locale.swift -o "$app/Contents/MacOS/CastMeter"
 codesign --force --sign - "$app"

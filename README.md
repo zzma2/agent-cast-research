@@ -4,7 +4,7 @@
 
 **在 Cage 的 Claude Code 里说「这次请 Codex 和 Gemini 一起做，你来分工」。两家各自在 Mac 上的独立项目副本中工作，Claude 在原对话核对差异、解决冲突，按你的要求合并。**
 
-这套 macOS 工作流面向中国内地等地区通过 [Cage](https://claude-cage.com/) 使用 Claude 的科研人员和开发者。**Agent Cast** 让你决定何时协作，既可以交给 Claude 分工，也可以直接点名。**Cast Meter** 在菜单栏显示三家额度，也能把同一个项目交给下一位助手继续做。
+这套 macOS 工作流面向中国内地等地区通过 [Cage](https://claude-cage.com/) 使用 Claude 的科研人员和开发者。**Agent Cast** 让你决定何时协作，既可以交给 Claude 分工，也可以直接点名。**Cast Meter** 在菜单栏显示协作进度和三家额度，也能把同一个项目交给下一位助手继续做。
 
 ![戴眼镜的狐狸用放大镜核对实验记录，身旁的小猫检查代码，猫头鹰举起一张对比图。](docs/images/collaboration.jpg)
 
@@ -107,7 +107,7 @@ cd "$HOME/agent-cast-research" && ls configure.py
 
 **完整副本包含什么？** 插件按文件类型和安全规则筛选，跳过隐藏项、数据目录和二进制附件等。无固定文件数或单文件配额，共同输入快照有 128 MiB 保护上限。同一份输入只计一次，长差异可分段领取。[文件范围、冲突处理与失败排查](docs/GUIDE.md#独立项目副本)
 
-旧版用户在原安装目录更新代码后，运行 `/usr/bin/python3 -I -B configure.py --upgrade-plugin`。在 Cage 插件页点击「重新加载插件」，确认 Agent Cast 版本为 1.6.1，工具说明以「仅在用户明确要求或同意协作后调用」开头。已有项目若还要求主动派活或禁止重叠，请先[升级项目规则](docs/GUIDE.md#更新和维护)，再新开 Claude Code 对话。
+旧版用户在原安装目录更新代码后，运行 `/usr/bin/python3 -I -B configure.py --upgrade-plugin`。在 Cage 插件页点击「重新加载插件」，确认 Agent Cast 版本为 1.7.0，工具说明以「仅在用户明确要求或同意协作后调用」开头。已有项目若还要求主动派活或禁止重叠，请先[升级项目规则](docs/GUIDE.md#更新和维护)，再新开 Claude Code 对话。
 
 ### 常用操作
 
@@ -125,16 +125,18 @@ Claude 留在 Cage 内。Codex 和 Gemini 通过 Mac 的网络和各自的账号
 
 ## 用菜单栏交接项目
 
-想查看额度或换人继续工作时，在仓库根目录构建 **Cast Meter**。应用依赖仓库里的脚本，构建后请留在原处。
+想看实时进度、查额度或换人继续工作时，在仓库根目录构建 **Cast Meter**。应用依赖仓库里的脚本，构建后请留在原处。
 
 ```sh
 zsh meter/build.sh && open "./Cast Meter.app"
 ```
 
-启动后应用常驻菜单栏，没有独立主窗口。**左键点菜单栏的「额度」看用量，右键打开「项目接手」。** 上半栏显示各家提供的 5 小时、7 天剩余额度和重置时间。下半栏列出近 7 天 Agent Cast 派活中的 Codex 用量和 Gemini 估算用量。截图使用虚构数据，点击可放大。
+**协作开始后，左键点菜单栏的「额度」看进度，右键打开「项目接手」。** 例如 Claude 在等待结果，Codex 在跑测试，Gemini 在改文稿。面板打开时每秒读取一次本机状态，不用催问模型，也不额外消耗 token。看到「待领取」时，回原对话说「请领取刚才的结果」。
+
+进度栏显示 [Agent Cast 能观察到的最近操作](docs/GUIDE.md#协作进度)。原生对话显示到「已回传 Claude」，合并是否完成请看原对话。上方是额度和重置时间，下方是近 7 天用量。以下截图使用虚构数据，点击可放大。
 
 <p align="center">
-  <a href="docs/images/quota-zh.png"><img src="docs/images/quota-zh.png" width="334" alt="中文额度面板，显示三家账号的 5 小时和 7 天剩余额度、重置时间及近 7 天用量"></a>
+  <a href="docs/images/quota-zh.png"><img src="docs/images/quota-zh.png" width="283" alt="Cast Meter 显示三家额度、协作进度与用时。Claude 等待结果，Codex 运行测试，Gemini 修改文件"></a>
   <a href="docs/images/handoff-zh.png"><img src="docs/images/handoff-zh.png" width="438" alt="中文项目接手窗口，查看 ScoreCheck 进度和下一步，准备从 Claude 切换到 Codex"></a>
 </p>
 
@@ -158,6 +160,6 @@ zsh meter/build.sh && open "./Cast Meter.app"
 
 ## 致谢与许可
 
-感谢 [Cage](https://claude-cage.com/) 提供 Claude 的隔离运行环境和主机插件接口。感谢数字生命卡兹克分享[三模型协作指南](https://x.com/Khazix0918/status/2124680457623425334)并开源 [Agent Cast](https://github.com/KKKKhazix/khazix-skills/tree/d7d6b2b20e6372e9be012d57897b7113d49b4f96/agent-cast)。本项目在此基础上接入 Cage 原生对话，增加了按需分工、额度面板和项目接手。
+感谢 [Cage](https://claude-cage.com/) 提供 Claude 的隔离运行环境和主机插件接口。感谢数字生命卡兹克分享[三模型协作指南](https://x.com/Khazix0918/status/2124680457623425334)并开源 [Agent Cast](https://github.com/KKKKhazix/khazix-skills/tree/d7d6b2b20e6372e9be012d57897b7113d49b4f96/agent-cast)。本项目在此基础上接入 Cage 原生对话，增加了协作进度、额度面板和项目接手。
 
 [MIT 许可证](LICENSE) · [上游代码与技术参考](NOTICE.md)

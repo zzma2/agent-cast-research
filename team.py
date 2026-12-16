@@ -15,6 +15,7 @@ import unicodedata
 
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0,str(ROOT))
+import activity
 import cage_guard
 from handoff import project as shared
 CAGE = Path("/Applications/Cage.app/Contents/Resources/cage")
@@ -159,13 +160,26 @@ def launch(task, work=False, demo=False):
     (run/"logs").mkdir()
     print("本轮记录",run, flush=True)
     save(run/"request.json",dict(task=task, work=work))
+    live=activity.Run(ROOT)
+    live.start("planning")
+    try:
+        return coordinate(run,task,work,demo,live)
+    except BaseException:
+        live.set_phase("failed")
+        raise
+
+
+def coordinate(run,task,work,demo,live):
     print("1/3  Cage Claude 正在独立分析和分工…",flush=True)
     dispatch=plan(task,work)
     save(run/"plan.json",dispatch)
     print("2/3  Mac Agent Cast 正在并行派活…",flush=True)
     answers={}
     with concurrent.futures.ThreadPoolExecutor(2) as pool:
-        jobs={pool.submit(worker,run,m,task,dispatch[m],work):m for m in WORKERS}
+        live.set_phase("waiting")
+        jobs={pool.submit(live.call,"codex" if m=="codex" else "gemini",
+                          "generate" if work and m=="codex" else "consult",
+                          worker,run,m,task,dispatch[m],work):m for m in WORKERS}
         errors=[]
         for job in concurrent.futures.as_completed(jobs):
             try:
@@ -184,6 +198,7 @@ def launch(task, work=False, demo=False):
     if work:
         payload["files"]=submitted_code(run/"codex")
         instruction+="对照 files 中的实际源码静态检查，区分已阅读与已运行。"
+    live.set_phase("reviewing")
     final=claude(instruction,payload)
     save(run/"review.json",final)
     result=final["result"]
@@ -199,6 +214,7 @@ def launch(task, work=False, demo=False):
     print("\n"+result+"\n\n完整记录",run/"RESULT.md")
     if work:
         print("请在采用前核对生成的代码",run/"codex")
+    live.set_phase("complete")
     return run
 
 

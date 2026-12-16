@@ -1,5 +1,5 @@
 """Offline native CLI fixture. Reads its own copy, modifies it and executes a test."""
-import json, os, re, subprocess, sys
+import json, os, re, subprocess, sys, time
 from pathlib import Path
 
 args=sys.argv[2:]
@@ -44,6 +44,9 @@ if codex:
     assert 'project_doc_max_bytes=0' in args
     assert any('bin/codex"="read"' in a for a in args)
     print(json.dumps(dict(type="thread.started",thread_id="fixture-codex")))
+    if '"observe"' in text:
+        print(json.dumps(dict(type="item.started",item=dict(type="command_execution",command="python3 -m pytest private-detail"))),flush=True)
+        time.sleep(.75)
     print(json.dumps(dict(type="item.completed",item=dict(type='command_execution'))))
     print(json.dumps(dict(type="item.completed",item=dict(type='agent_message',text='test '+ticket))))
     if '"interrupted"' not in text:print(json.dumps(dict(type="turn.completed")))
@@ -59,4 +62,13 @@ else:
         assert f.read_text()=='Draft only.\n'
         f.write_text('Reviewed.\n')
     print('CLI ready')
-    print(json.dumps(dict(conversation_id='fixture-gemini',response='Edited '+ticket)))
+    row=dict(conversation_id='fixture-gemini',response='Edited '+ticket)
+    if '"observe"' in text:
+        assert args[args.index('--output-format')+1]=='stream-json'
+        for name in ['view_file','write_to_file']:
+            step=dict(state='ACTIVE',step_type='tool',tool_name=name,text_delta='private-detail')
+            print(json.dumps(dict(event='step_update',step_update=step)),flush=True)
+            time.sleep(.65)
+        print(json.dumps(dict(event='result',result=row)))
+    else:
+        print(json.dumps(row))

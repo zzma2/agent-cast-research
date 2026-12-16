@@ -8,6 +8,9 @@ import signal
 import subprocess
 import sys
 import tempfile
+import time
+
+import activity
 
 import team
 
@@ -35,12 +38,43 @@ def profile(work,exe):
             "-c","permissions.cast.network.enabled=false"]
 
 
+def follow(proc,out,data,timeout):
+    # Reuse the client's existing output. pread leaves the writer's file offset alone.
+    deadline=time.monotonic()+timeout
+    offset=0
+    partial=b""
+    while True:
+        remaining=deadline-time.monotonic()
+        if remaining<=0:
+            raise subprocess.TimeoutExpired(proc.args,timeout)
+        try:
+            proc.communicate(data,timeout=min(.25,remaining))
+            return
+        except subprocess.TimeoutExpired:
+            data=None  # communicate resumes the same process without resending the prompt
+        if not getattr(activity.CURRENT,"observer",None):
+            continue
+        try:
+            chunk=os.pread(out.fileno(),262144,offset)
+        except OSError:
+            continue
+        offset+=len(chunk)
+        *lines,partial=(partial+chunk).split(b"\n")
+        if len(partial)>262144:
+            partial=b""
+        for line in lines:
+            try:
+                activity.event(json.loads(line))
+            except (ValueError,TypeError,RecursionError):
+                pass
+
+
 def run_process(args, work, env, data=None, timeout=480):
     with tempfile.TemporaryFile(dir=work.parent) as out:
         proc = subprocess.Popen(args, cwd=work, env=env, stdin=subprocess.PIPE,
                                 stdout=out, stderr=subprocess.DEVNULL, start_new_session=True)
         try:
-            proc.communicate(data,timeout=timeout)
+            follow(proc,out,data,timeout)
         finally:
             # Reap tools left running by a timeout or a detached build.
             try:
@@ -53,7 +87,23 @@ def run_process(args, work, env, data=None, timeout=480):
         out.seek(0)
         # Do not forward provider stdout, tool logs, arguments or diagnostics.
         if data is None:
-            return out.read().decode()
+            if "stream-json" not in args:
+                return out.read().decode()
+            # Headless Antigravity sends the usual JSON response in its final result.
+            final=None
+            for line in out:
+                try:
+                    row=json.loads(line)
+                except ValueError:
+                    continue
+                if isinstance(row,dict):
+                    if row.get("event")=="result":
+                        final=row.get("result")
+                    elif "response" in row and "event" not in row:
+                        final=row
+            if not isinstance(final,dict) or final.get("status")=="ERROR":
+                raise ValueError("missing result")
+            return json.dumps(final)
         reply,session,commands="",None,0
         completed=False
         for line in out:
@@ -139,12 +189,13 @@ def launch(member,work,task,brief,targets,clean):
         settings={"enableTerminalSandbox":True,"toolPermission":"proceed-in-sandbox",
                   "permissions":{"allow":[],"deny":["read_url(*)","execute_url(*)","mcp(*)"]}}
         args=[exe,"--mode","accept-edits","--sandbox","--disable-slash-commands",
-              "--settings",json.dumps(settings), "--model","gemini-4-neon-medium","--output-format","json",
+              "--settings",json.dumps(settings), "--model","gemini-4-neon-medium","--output-format","stream-json",
               "--print-timeout","7m","-p",prompt]
         row=agy_response(run_process(args,work,env))
         session,reply,commands=row.get("conversation_id"),row["response"],None
     else:
         raise ValueError()
+    activity.observe("checking")
     if ticket not in reply:
         raise ValueError("missing receipt")
     # Replace only this disposable cwd. Other host paths/addresses still fail closed.

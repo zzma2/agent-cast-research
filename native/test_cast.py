@@ -218,6 +218,55 @@ class NativeTests(unittest.TestCase):
             self.assertIn('aabbccdd',str(retrieved))
             self.assertTrue(m.invoke('agent_cast_result',{'pending':key})['isError'])
             self.assertEqual(w.call_count,1)
+    def test_live_states_while_parallel_and_pending(self):
+        import threading,time
+        pause=threading.Event()
+        self.addCleanup(pause.set)
+        def one_slow(*args):
+            if args[1]=='codex': pause.wait(4)
+            return fake(*args)
+        def snap():
+            paths=list((m.ROOT/'var/activity').glob('*.json'))
+            return json.loads(paths[0].read_text()) if paths else {}
+        with patch.object(m.team,'worker',side_effect=one_slow) as w,patch.object(m,'WAIT_SECONDS',0):
+            result=m.invoke('agent_cast',request)
+            key=json.loads(result['content'][0]['text'])['pending']
+            try:
+                for _ in range(60):
+                    state=snap()
+                    if state.get('members',{}).get('gemini',{}).get('state')=='done':break
+                    time.sleep(.01)
+                self.assertEqual(state.get('phase'),'waiting')
+                self.assertEqual(state['members']['gemini']['state'],'done')
+                self.assertEqual(state['members']['codex']['state'],'consult')
+                self.assertNotIn(key,str(state))
+                self.assertNotIn('0.8',str(state))
+            finally:
+                pause.set()
+                m.PENDING[key][1].result(timeout=3)
+            self.assertEqual(snap()['phase'],'ready')
+            reply=m.invoke('agent_cast_result',dict(pending=key))
+            self.assertEqual(snap()['phase'],'returned')
+            self.assertNotIn('activity',str(reply))
+            self.assertEqual(w.call_count,2)
+
+    def test_unavailable_activity_folder_never_blocks_or_follows_links(self):
+        with tempfile.TemporaryDirectory() as other,patch.object(m.team,'worker',side_effect=fake):
+            (m.ROOT/'var').symlink_to(other)
+            self.assertFalse(m.invoke('agent_cast',request)['isError'])
+            self.assertEqual(list(pathlib.Path(other).iterdir()),[])
+
+    def test_expired_live_reply_stops_showing_as_ready(self):
+        with patch.object(m.team,'worker',side_effect=fake),patch.object(m,'WAIT_SECONDS',0):
+            response=m.invoke('agent_cast',request)
+            key=json.loads(response["content"][0]["text"])["pending"]
+            _,job=m.PENDING[key]
+            job.result(timeout=3)
+            m.PENDING[key]=(0,job)
+            m.invoke('agent_cast_result',{'pending':key})
+            path,=(m.ROOT/'var/activity').glob('*.json')
+            self.assertNotEqual(json.loads(path.read_text())["phase"],"ready")
+
     def test_expired_result(self):
         from concurrent.futures import Future
         job=Future()
