@@ -30,7 +30,7 @@
 
     <rect x="19" y="201" width="382" height="216" rx="13" fill="#f1f6fc" stroke="#cbd8e9" stroke-width="1.5"/>
     <text x="210" y="232" text-anchor="middle" class="name" style="fill:#244eab">Mac 本机 · Agent Cast</text>
-    <text x="210" y="259" text-anchor="middle">按你的选择转发给一家或两家</text>
+    <text x="210" y="259" text-anchor="middle">按 Claude 的分工转发任务</text>
     <g class="line" stroke="#607eaa">
       <path d="M120 273V305M115 278L120 273L125 278M115 300L120 305L125 300"/>
       <path d="M300 273V305M295 278L300 273L305 278M295 300L300 305L305 300"/>

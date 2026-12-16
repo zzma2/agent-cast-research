@@ -1,6 +1,8 @@
 #!/usr/bin/python3
 """Configure the local checkout. No network, logins, project grants or downloads."""
 import argparse
+import hashlib
+import tempfile
 import json
 import os
 import plistlib
@@ -69,7 +71,7 @@ def setup_clients(root, paths):
         create_once(cfg,(json.dumps(actual,ensure_ascii=False,indent=2)+'\n').encode())
 
 
-def install_plugin(root,home):
+def install_plugin(root,home,*,upgrade=False):
     profile=home/'.claude-cage'
     if not profile.is_dir():raise ValueError("请先初始化 Cage")
     dest=profile/'plugins/agent-cast'
@@ -78,10 +80,49 @@ def install_plugin(root,home):
     server=(src/'server.py').read_text()
     marker='ROOT = Path(__file__).resolve().parents[2]'
     if server.count(marker)!=1:raise ValueError("插件源码入口已变更")
-    server=server.replace(marker,'ROOT = Path('+repr(str(root))+')')
-    create_once(dest/'server.py',server.encode())
+    binding='ROOT = Path('+repr(str(root))+')'
+    files={'server.py':server.replace(marker,binding).encode()}
     for name in ['i18n.json','plugin.json']:
-        create_once(dest/name,(src/name).read_bytes())
+        files[name]=(src/name).read_bytes()
+    if not upgrade:
+        for name,data in files.items():
+            create_once(dest/name,data)
+        return
+    # Compare the vendor file after removing only the expected local path binding.
+    known={'server.py':'818165803c4a4e432f28209ad20d0687e682f93a1229716cda4b316fd8119a09',
+           'plugin.json':'b00e918efefd070db056a906b951a76eb2e875971ea52a4cc800d97de2d1ce1a',
+           'i18n.json':'43b6974e909e2d20047e20eb077f82d86d88bfdfb555217b88d8c961fa7a9fcd'}
+    old={}
+    for name,data in files.items():
+        f=dest/name
+        if f.is_symlink() or not f.is_file() or f.stat().st_nlink!=1 or f.stat().st_uid!=os.getuid():
+            raise ValueError('插件文件异常，未覆盖')
+        raw=f.read_bytes()
+        if raw==data:continue
+        normalized=raw
+        if name=='server.py':
+            bindings=[binding]
+            if home in root.parents:
+                bindings.append('ROOT = Path.home() / '+json.dumps(str(root.relative_to(home)),ensure_ascii=False))
+            matched=next((b for b in bindings if b.encode() in raw),None)
+            if not matched:raise ValueError('插件绑定其他目录，未覆盖')
+            normalized=raw.replace(matched.encode(),marker.encode(),1)
+        if hashlib.sha256(normalized).hexdigest()!=known[name]:
+            raise ValueError('插件有自定义修改，未覆盖')
+        old[name]=raw
+    def replace(name,data):
+        with tempfile.NamedTemporaryFile(dir=dest,delete=False) as out:
+            out.write(data)
+        os.replace(out.name,dest/name)
+    changed=[]
+    try:
+        for name,previous in old.items():
+            if (dest/name).read_bytes()!=previous:raise ValueError('插件刚刚变化，停止升级')
+            replace(name,files[name])
+            changed.append(name)
+    except Exception:
+        for name in changed:replace(name,old[name])
+        raise
 
 
 def login_item(root,home):
@@ -100,16 +141,26 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--codex',type=Path)
     parser.add_argument('--agy',type=Path)
-    parser.add_argument('--install-plugin',action='store_true')
+    install=parser.add_mutually_exclusive_group()
+    install.add_argument('--install-plugin',action='store_true')
+    install.add_argument('--upgrade-plugin',action='store_true')
+    parser.add_argument('--upgrade-project',metavar='NAME')
     parser.add_argument('--login-item',action='store_true')
     args=parser.parse_args()
-    if not (args.install_plugin or args.login_item) or args.codex or args.agy:
+    if not (args.install_plugin or args.upgrade_plugin or args.upgrade_project or args.login_item) or args.codex or args.agy:
         setup_clients(ROOT,{'codex':args.codex,'agy':args.agy})
         print('已准备派活和额度配置，未调用模型。')
-    if args.install_plugin:
+    if args.install_plugin or args.upgrade_plugin:
         if not (ROOT/'var/config.json').is_file():raise ValueError('请先配置客户端')
-        install_plugin(ROOT,Path.home())
+        install_plugin(ROOT,Path.home(),upgrade=args.upgrade_plugin)
         print('已写入本地插件。请在 Cage 中核对权限，保留逐次确认。')
+    if args.upgrade_project:
+        import sys
+        sys.path.insert(0,str(ROOT/'handoff'))
+        import project
+        try:project.upgrade_rules(args.upgrade_project)
+        except project.Stop as exc:raise ValueError(str(exc)) from None
+        print('项目规则已更新。请在新对话中使用。')
     if args.login_item:
         login_item(ROOT,Path.home())
         print('已设置下次登录 macOS 时打开额度面板。')

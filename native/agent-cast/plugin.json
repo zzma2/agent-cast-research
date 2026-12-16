@@ -1,8 +1,8 @@
 {
   "name": "agent-cast",
   "displayName": "Agent Cast",
-  "version": "1.1.0",
-  "description": "按次批准后，把脱敏任务交给 Codex 或 Gemini，可让 Codex 在新目录生成源码。返回结果供当前对话核验。",
+  "version": "1.2.0",
+  "description": "Claude 按需选择 Codex 或 Gemini，每次由你确认后派发任务，结果返回原对话。",
   "engines": {"cage": ">=0.2.0"},
   "kind": "host",
   "platforms": ["darwin"],

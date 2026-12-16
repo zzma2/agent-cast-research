@@ -25,6 +25,25 @@ class Projects(unittest.TestCase):
         self.assertEqual(p.check(self.f,self.d),p.TEMPLATES['PROGRESS.md'])
         for name in ['..','../other','/tmp','abc.def','.','Name\n','',self.name]:
             with self.assertRaises(p.Stop):p.init(name)
+    def test_smart_project(self):
+        rules=(self.f/'CLAUDE.md').read_text()
+        for token in ('agent_cast','逐次确认','codex','gemini','不重试','手动接手'):
+            self.assertIn(token,rules)
+        self.assertIn('其他成员不得转派',p.RULES)
+
+    def test_upgrade_guards(self):
+        original=(self.f/'AGENTS.md').read_bytes()
+        with patch.object(p,'active',return_value=False):
+            p.upgrade_rules(self.name)
+            (self.f/'CLAUDE.md').write_text('custom')
+            with self.assertRaises(p.Stop):p.upgrade_rules(self.name)
+            self.assertEqual((self.f/'CLAUDE.md').read_text(),'custom')
+            self.assertEqual((self.f/'AGENTS.md').read_bytes(),original)
+        for state in (None,True):
+            with patch.object(p,'active',return_value=state),patch.object(p,'save') as save:
+                with self.assertRaises(p.Stop):p.upgrade_rules(self.name)
+                save.assert_not_called()
+
     def test_no_extra_mount(self):
         self.setreg(['/tmp/test'])
         with self.assertRaises(p.Stop):p.registered(self.f)

@@ -33,7 +33,9 @@ class Workflow(unittest.TestCase):
         msg='{"id":1,"method":"tools/list"}\n'
         result=subprocess.check_output([sys.executable,'-I','-B',str(script)],input=msg,text=True,cwd=self.temp)
         self.assertEqual(json.loads(result)['result']['tools'][0]['name'],'agent_cast')
+        configure.install_plugin(ROOT,self.temp,upgrade=True)
         script.write_text('local changes')
+        with self.assertRaises(ValueError):configure.install_plugin(ROOT,self.temp,upgrade=True)
         with self.assertRaises(ValueError):configure.install_plugin(ROOT,self.temp)
         self.assertEqual(script.read_text(),'local changes')
 

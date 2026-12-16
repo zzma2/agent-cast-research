@@ -20,6 +20,47 @@ class NativeTests(unittest.TestCase):
         root=patch.object(m,"ROOT",pathlib.Path(tmp.name).resolve())
         root.start()
         self.addCleanup(root.stop)
+        gate=patch.object(m,'require_approval_mode')
+        self.gate=gate.start()
+        self.addCleanup(gate.stop)
+
+    def test_gate_failure_prevents_all_workers(self):
+        self.gate.side_effect=m.team.shared.Stop('private')
+        with patch.object(m.team,"worker") as w:
+            out=m.dispatch(request)
+            self.assertTrue(out['isError'])
+            self.assertNotIn('private',str(out))
+            w.assert_not_called()
+            self.assertFalse((m.ROOT/'runs').exists())
+
+    def test_host_information_in_both_directions(self):
+        with patch.object(m.team,'worker',side_effect=fake) as w:
+            for field in ('task','codex_brief','gemini_brief'):
+                for s in ('查询本机 IP','public IP','１０．０．０．１','10[.]0[.]0[.]1','::ffff:192.0.2.1','curl checkip'):
+                    self.assertTrue(m.dispatch(dict(request,**{field:s}))['isError'])
+            w.assert_not_called()
+        with patch.object(m.team,'worker',return_value={'receipt':'cafebabe','result':'2001:db8::2'}):
+            out=m.dispatch(request)
+            self.assertTrue(out['isError'])
+            self.assertNotIn('2001:db8',str(out))
+
+    def test_different_briefs_once(self):
+        with patch.object(m.team,'worker',side_effect=fake) as w:
+            self.assertFalse(m.dispatch(dict(request,codex_brief="核对算法",gemini_brief="设计对照"))['isError'])
+            self.assertEqual({c.args[1]:c.args[3] for c in w.call_args_list},
+                             {'codex':'核对算法','antigravity':'设计对照'})
+            self.assertEqual(w.call_count,2)
+            self.gate.assert_called_once()
+
+    def test_discovery_no_workers(self):
+        with patch.object(m.team,"worker") as w:
+            tool=m.rpc({'method':'tools/list'})['tools'][0]
+            self.assertIn('自主按需',tool['description'])
+            self.assertIn('逐次',tool['description'])
+            self.assertNotIn('cage',tool['description'].lower())
+            self.assertEqual(m.VERSION,json.loads((file.parent/'plugin.json').read_text())['version'])
+            self.gate.assert_not_called()
+            w.assert_not_called()
     def test_bad(self):
         with patch.object(m.team,"worker") as worker:
             for arg in [None,{},dict(request,mode='exec'),dict(request,fresh=1),dict(request,deep='true'),dict(request,command="ls"),dict(request,target='claude'),
@@ -28,6 +69,38 @@ class NativeTests(unittest.TestCase):
                         ['2001:db8::1','::1','ssh_connection','/Users/test','127.0.0.1','foo@example.com','a'*1001,'a\u202eb','https://example.org','API_KEY=foobar']]:
                 self.assertTrue(m.dispatch(arg)["isError"],arg)
             worker.assert_not_called()
+    def test_slow_reply_is_not_redispatched(self):
+        import threading
+        done=threading.Event()
+        def slow(*args):
+            done.wait(3)
+            return fake(*args)
+        self.addCleanup(m.PENDING.clear)
+        with patch.object(m.team,'worker',side_effect=slow) as w:
+            with patch.object(m,'WAIT_SECONDS',0):
+                first=m.invoke('agent_cast',dict(request,target='gemini'))
+                key=json.loads(first['content'][0]['text'])['pending']
+                self.assertTrue(m.invoke('agent_cast',request)['isError'])
+                self.assertTrue(m.invoke('agent_cast_result',{'pending':'../anything'})['isError'])
+                self.assertNotIn('aabbccdd',str(m.invoke('agent_cast_result',{'pending':key})))
+            done.set()
+            m.PENDING[key][1].result(timeout=3)
+            self.gate.side_effect=ValueError()
+            self.assertTrue(m.invoke('agent_cast_result',{'pending':key})['isError'])
+            self.gate.side_effect=None
+            retrieved=m.invoke('agent_cast_result',{'pending':key})
+            self.assertIn('aabbccdd',str(retrieved))
+            self.assertTrue(m.invoke('agent_cast_result',{'pending':key})['isError'])
+            self.assertEqual(w.call_count,1)
+    def test_expired_result(self):
+        from concurrent.futures import Future
+        job=Future()
+        job.set_result('private')
+        m.PENDING['x']=(0,job)
+        response=m.invoke('agent_cast_result',{'pending':'x'})
+        self.assertNotIn('private',str(response))
+        self.assertTrue(response['isError'])
+        self.assertNotIn('x',m.PENDING)
     def test_ask(self):
         with patch.object(m.team,"worker",side_effect=fake):
             for key in ('both','codex','gemini'):
@@ -100,4 +173,19 @@ class NativeTests(unittest.TestCase):
         self.assertEqual([r["id"] for r in replies],[1,2,3,4])
         self.assertEqual(replies[1]["result"]["tools"][0]["name"],"agent_cast")
         self.assertTrue(replies[-1]["result"]["isError"])
+class ApprovalTests(unittest.TestCase):
+    def test_host_policy(self):
+        plugin=dict(name='agent-cast',enabled=True,loaded=True,always=False)
+        with patch.object(m.team.shared,'ready') as ready,patch.object(m.subprocess,'run') as run:
+            for items in ([plugin],[],[plugin,plugin],[dict(plugin,always=True)],
+                          [dict(plugin,enabled=False)],[dict(plugin,loaded=False)],[dict(name='agent-cast')]):
+                run.return_value.stdout=json.dumps(dict(status='completed',data=dict(body=dict(plugins=items))))
+                if items==[plugin]:m.require_approval_mode()
+                else:
+                    with self.assertRaises(ValueError):m.require_approval_mode()
+            ready.side_effect=m.team.shared.Stop('offline')
+            run.reset_mock()
+            with self.assertRaises(m.team.shared.Stop):m.require_approval_mode()
+            run.assert_not_called()
+
 if __name__=='__main__': unittest.main()

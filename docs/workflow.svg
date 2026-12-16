@@ -21,7 +21,7 @@
       <path d="M10 11H26M10 17H21"/>
     </g>
     <text x="85" y="54" class="head">对话协作</text>
-    <text x="238" y="53" class="sub">按需调用一家或两家，Claude 在原对话里汇总</text>
+    <text x="238" y="53" class="sub">Claude 按需选择助手，在原对话里汇总</text>
 
     <g id="cage">
       <rect x="32" y="82" width="274" height="294" rx="18" fill="#fff6ed" stroke="#cb6c42" stroke-width="2.2" stroke-dasharray="8 6"/>
@@ -78,7 +78,7 @@
       </g>
     </g>
     <g id="round-trip">
-      <text x="378" y="176" text-anchor="middle" class="route" style="fill:#264caa">你选择助手</text>
+      <text x="378" y="176" text-anchor="middle" class="route" style="fill:#264caa">你逐次确认</text>
       <path d="M316 196H442M432 187L442 196 432 205" class="wire" stroke="#315cbd"/>
       <path d="M441 286H315M325 277L315 286 325 295" class="wire" stroke="#157462"/>
       <text x="378" y="325" text-anchor="middle" class="route" style="fill:#056b59">返回结果</text>
