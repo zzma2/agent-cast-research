@@ -1,5 +1,5 @@
 """Native application handoff. Never issue a chat message or invoke host Claude."""
-import json, os, re, secrets, stat, subprocess, tempfile
+import json, secrets, subprocess
 from pathlib import Path
 import project as p
 
@@ -85,56 +85,3 @@ def release(folder,d,req):
     d.pop('desktop')
     p.persist(folder,d)
     return phase
-
-# Explicit, user-selected materials only. Never recursively import a workspace.
-FORMATS=set('pdf docx xlsx pptx txt md csv tsv png jpg jpeg webp heic gif'.split())
-SENSITIVE=re.compile(r'(?i)密码|密钥|助记词|恢复码|私钥|凭据|身份验证|令牌|api[ _-]?key|password|credential|secret|private[ _-]?key|recovery[ _-]?key|keychain|\.env|id_rsa')
-def import_one(folder,path):
-    src=Path(path)
-    name=p.safe(src.name)
-    if (not src.is_absolute() or src.is_symlink() or name.startswith('.') or
-        src.suffix.lower()[1:] not in FORMATS or SENSITIVE.search(name) or
-        name.lower() in {'agents.md','claude.md','gemini.md','writer.md','progress.md','decisions.md','mac-setup.md'}):
-        raise p.Stop('仅支持普通文档、表格或图片，不可导入配置、链接或疑似凭据文件。')
-    source=os.open(src,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
-    with os.fdopen(source,'rb') as f:
-        info=os.fstat(source)
-        if not stat.S_ISREG(info.st_mode) or info.st_nlink!=1:raise p.Stop('拒绝链接或特殊文件。')
-        # Stage outside the shared tree. Publish with a no-overwrite operation.
-        with tempfile.NamedTemporaryFile(dir=p.STATE) as tmp:
-            tail=''
-            while True:
-                data=f.read(65536)
-                if not data:break
-                if src.suffix.lower() in {'.txt','.md','.csv','.tsv'}:
-                    scan=tail+data.decode('utf8','replace')
-                    p.safe(scan)
-                    tail=scan[-256:]
-                tmp.write(data)
-            tmp.flush()
-            root=os.open(folder,os.O_DIRECTORY|os.O_NOFOLLOW)
-            try:
-                try:os.mkdir('资料',0o700,dir_fd=root)
-                except FileExistsError:pass
-                dest=os.open('资料',os.O_DIRECTORY|os.O_NOFOLLOW,dir_fd=root)
-                try:
-                    os.link(tmp.name,name,dst_dir_fd=dest,follow_symlinks=False)
-                except FileExistsError:raise p.Stop('资料中已有同名文件，未覆盖。')
-                finally:os.close(dest)
-            finally:os.close(root)
-    return name
-
-def add(folder,d,req):
-    if d.get('desktop'):exact(d,req)
-    elif req.get('session'):raise p.Stop('交接状态已改变，请刷新。')
-    paths=req.get('paths')
-    if not isinstance(paths,list) or not paths or not all(type(path)==str for path in paths):
-        raise p.Stop('请选择要复制的资料。')
-    p.check(folder,d)
-    copied=[];reasons=[]
-    for path in paths:
-        try:copied.append(import_one(folder,path))
-        except p.Stop as e:reasons.append(str(e))
-        except OSError:reasons.append('文件不可读或目录异常。')
-    if not copied:raise p.Stop(reasons[0])
-    return dict(ok=True,folder=str(folder/'资料'),files=copied,skipped=len(reasons),reason=next(iter(reasons),''))

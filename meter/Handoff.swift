@@ -73,8 +73,7 @@ final class Handoff:NSObject,NSWindowDelegate,NSTextFieldDelegate {
     let next=NSTextField(labelWithString:""),message=NSTextField(wrappingLabelWithString:"")
     let detail=NSTextField(labelWithString:"")
     let save=NSButton(),launch=AccentButton(),bind=NSButton(),refresh=NSButton(),folder=NSButton(),create=NSButton()
-    let closeCopy=NSButton(),startCopy=NSButton(),files=NSButton(),front=NSButton()
-    let papers=NSButton()
+    let closeCopy=NSButton(),startCopy=NSButton(),front=NSButton()
     let mode=NSSegmentedControl(labels:["桌面端","终端"],trackingMode:.selectOne,target:nil,action:nil)
     var modal=false
     var session:String {row["session"] as? String ?? ""}
@@ -154,15 +153,11 @@ final class Handoff:NSObject,NSWindowDelegate,NSTextFieldDelegate {
             b.font = .systemFont(ofSize:14,weight:.medium)
             add(b,18+CGFloat(i*174),433,172,39)
         }
-        label(NSTextField(labelWithString:""),"打开",24,489,38,13,.medium)
+        label(NSTextField(labelWithString:""),"打开方式",24,489,82,13,.medium)
         mode.target=self;mode.action=#selector(changeMode)
         mode.selectedSegment=0
-        add(mode,63,482,185,33)
-        button(papers,"检索文献…",274,481,128,#selector(paperDialog))
-        papers.toolTip="手动输入公开关键词，在 Mac 本地检索题录。"
-        files.toolTip="把选定文件的副本放进本项目的「资料」目录，可在 Cage 中读取。"
-        button(files,"添加文件…",410,481,128,#selector(addFiles))
-        folder.toolTip="用 Finder 查看项目文件。选中文件按空格可预览。"
+        add(mode,111,482,425,33)
+        folder.toolTip="在 Finder 中打开当前项目。要共享的文件可直接放在这个目录里。"
         label(message,"",24,518,508,12,.regular,.secondaryLabelColor,49)
         line(573)
         button(closeCopy,"复制收尾语",13,592,100,#selector(copyWords(_:)),true)
@@ -214,7 +209,7 @@ final class Handoff:NSObject,NSWindowDelegate,NSTextFieldDelegate {
         if dirty && field.stringValue.isEmpty {tell("保存后将清空临时补记，保留进度正文。",.systemOrange);return}
         if phase=="unchanged" && !dirty{tell("上次会话未更新进度。额度中断时可在「下一步」补写一句。");return}
         if desktop{
-            tell(desktopHint()+"\n请先停止其他窗口的写入。添加文件只复制到项目，不自动发给模型。")
+            tell(desktopHint()+"\n请先停止其他窗口的写入。")
             return
         }
         tell(selected=="gemini" ? "首次使用请自行审阅数据授权。打开后粘贴接手语，确认后再发送。" :
@@ -239,7 +234,6 @@ final class Handoff:NSObject,NSWindowDelegate,NSTextFieldDelegate {
         detail.stringValue=selected=="" ? "" : selected==ownerID ? "继续使用 "+use:titleFor(ownerID)+"   →   "+use
         mode.isEnabled=free
         front.isHidden = !held;front.isEnabled = held && !loading && (ownerID != "claude" || healthy)
-        files.isEnabled = (free || held) && !loading && (row["warning"] as? String ?? "").isEmpty
         bind.isHidden = held || row["canBind"] as? Bool != true;bind.isEnabled=free
         launch.title=busy ? "等待原会话退出" : (dirty ? "保存并":"")+(selected==ownerID ? "打开 ":"交给 ")+use
         if !valid{launch.title="打开客户端"}
@@ -247,7 +241,6 @@ final class Handoff:NSObject,NSWindowDelegate,NSTextFieldDelegate {
         launch.needsDisplay=true
         launch.isEnabled=(held && !loading) || (free && ok && members.contains(selected) && (selected != "claude" || healthy))
         startCopy.isEnabled=valid;closeCopy.isEnabled=valid
-        papers.isEnabled = !loading
     }
     func controlTextDidChange(_ obj:Notification){controls();hint()}
     @objc func changeMode(){controls();hint()}
@@ -255,35 +248,6 @@ final class Handoff:NSObject,NSWindowDelegate,NSTextFieldDelegate {
         selected=members[b.tag];controls();hint()
     }
 
-    @objc func paperDialog(){
-        guard !loading else{return}
-        modal=true;defer{modal=false}
-        let dialog=NSAlert()
-        dialog.messageText="检索公开文献"
-        dialog.informativeText="本机将把下面的关键词发送给 Europe PMC 和 Crossref，每处最多 15 条。不要输入患者信息或保密内容。不读取项目，不调用模型。"
-        let input=MemoField(frame:NSRect(x:0,y:0,width:370,height:28))
-        input.placeholderString="例如  language model tool use"
-        input.isEditable=true;input.isSelectable=true;input.usesSingleLineMode=true
-        dialog.accessoryView=input
-        dialog.addButton(withTitle:"发送关键词并检索")
-        dialog.addButton(withTitle:"取消")
-        dialog.window.initialFirstResponder=input
-        guard dialog.runModal() == .alertFirstButtonReturn else{return}
-        let query=input.stringValue.trimmingCharacters(in:.whitespacesAndNewlines)
-        guard !query.isEmpty else{tell("未输入关键词，没有发送。");return}
-        let name=current,token=session
-        tell("正在检索公开题录，完成后可预览并选择是否导入。")
-        update(["action":"literature","query":query]){[self] out in
-            if let e=out["problem"] as? String{tell(e,.systemOrange);return}
-            guard let file=out["file"] as? String,let n=out["count"] as? Int,let report=out["report"] as? String else{tell(unavailable);return}
-            let url=URL(fileURLWithPath:file)
-            NSWorkspace.shared.activateFileViewerSelecting([url])
-            tell(report+"。合并后 \(n) 条，未读全文。已在 Finder 显示 CSV 和 RIS。",.systemGreen)
-            if name==current && token==session && files.isEnabled && window.isVisible {
-                if confirm("导入候选题录到「"+name+"」？",report+"。CSV 包含检索词和 \(n) 条题录。导入后项目内所有助手均可读取。取消则只保存在本机。","导入 CSV"){importFiles([url])}
-            }
-        }
-    }
     @objc func copyWords(_ sender:NSButton){
         let pb=NSPasteboard.general
         pb.clearContents()
@@ -368,7 +332,7 @@ final class Handoff:NSObject,NSWindowDelegate,NSTextFieldDelegate {
         guard discardOK() else{return}
         modal=true;defer{modal=false}
         let a=NSAlert();a.messageText="新建共享项目"
-        a.informativeText="仅在「共享项目」下创建并向 Cage 登记这个空白子目录。名称可含中文、字母、数字、空格、短横线或下划线。"
+        a.informativeText="只向 Cage 登记「共享项目」下的这个新目录。登记成功后，点「打开目录」放入文件。"
         let n=NSTextField(frame:NSRect(x:0,y:0,width:300,height:26));n.placeholderString="项目名称"
         a.accessoryView=n;a.window.initialFirstResponder=n
         a.addButton(withTitle:"新建并登记");a.addButton(withTitle:"取消")
@@ -382,7 +346,7 @@ final class Handoff:NSObject,NSWindowDelegate,NSTextFieldDelegate {
         update(["action":action,"name":name]){[self] out in
             if let problem=out["problem"] as? String {
                 if dirty{tell(problem,.systemOrange)}else{load("",notice:problem)}
-            }else{load(name,notice:"已登记。写下一步，或直接选择客户端。")}
+            }else{load(name,notice:"已登记。点「打开目录」放入文件，或直接选择客户端。")}
         }
     }
     @objc func saveOnly(){submit("save")}
@@ -399,28 +363,7 @@ final class Handoff:NSObject,NSWindowDelegate,NSTextFieldDelegate {
             if let s=out["problem"] as? String{tell(s,.systemOrange)}else{hint()}
         }
     }
-    @objc func addFiles(){
-        modal=true;defer{modal=false}
-        let picker=NSOpenPanel()
-        picker.canChooseDirectories=false;picker.canChooseFiles=true
-        picker.allowsMultipleSelection=true;picker.resolvesAliases=false
-        picker.title="向「"+current+"」添加资料"
-        picker.message="仅复制选中的文档、表格或图片到「"+current+"/资料」，在 Cage 中可见。请先移除凭据和敏感元数据。不会自动上传至对话。"
-        picker.prompt="复制到项目"
-        guard picker.runModal() == .OK else{return}
-        importFiles(picker.urls)
-    }
-    func importFiles(_ urls:[URL]){
-        guard !urls.isEmpty else{return}
-        tell("正在复制到本项目的资料目录…")
-        update(["action":"add","name":current,"session":session,"paths":urls.map{$0.path}]){[self] out in
-            if let s=out["problem"] as? String{tell(s,.systemOrange);return}
-            let n=(out["files"] as? [String] ?? []).count
-            let skipped=out["skipped"] as? Int ?? 0
-            let extra=skipped>0 ? "已跳过 "+String(skipped)+" 个。"+(out["reason"] as? String ?? "") : "点「打开目录」进入资料，按空格预览。"
-            tell("已复制 "+String(n)+" 个文件到「资料」。"+extra,skipped==0 ? .systemGreen:.systemOrange)
-        }
-    }
+
     func submit(_ action:String){
         if unknown && !confirm("无法核实 Cage 占用情况","请确认旧会话已退出，其他窗口已停止写入。","已停止，继续"){return}
         let name=current

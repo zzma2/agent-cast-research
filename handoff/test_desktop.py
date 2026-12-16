@@ -96,32 +96,28 @@ class DesktopTests(unittest.TestCase):
         self.active.return_value=True
         with self.assertRaises(p.Stop):self.submit()
         self.mock.assert_not_called()
-    def test_import(self):
-        target=self.f/'资料'/self.material.name
-        with patch.object(p.subprocess,'Popen') as proc:
-            m=self.submit('add',paths=[str(self.material)])
-            self.assertEqual(m['files'],['样本.csv'])
-            self.assertEqual(target.read_bytes(),self.material.read_bytes())
-            self.assertNotEqual(target.stat().st_ino,self.material.stat().st_ino)
-            self.material.write_text('same name')
-            with self.assertRaises(p.Stop):self.submit('add',paths=[str(self.material)])
-            self.assertNotEqual(target.read_bytes(),self.material.read_bytes())
-            proc.assert_not_called()
-    def test_import_held(self):
+    def test_project_folder_in_finder(self):
+        self.assertEqual(self.submit('folder')['path'],str(self.f))
+        self.mock.assert_not_called()
+
+    def test_manually_placed_file(self):
+        target=self.f/'data'/self.material.name
+        target.parent.mkdir()
+        target.write_bytes(self.material.read_bytes())
+        self.assertIn('data/样本.csv',self.view()['body'])
         session=self.submit()['session']
-        with self.assertRaises(p.Stop):self.submit('add',paths=[str(self.material)])
-        self.submit('add',paths=[str(self.material)],session=session)
-        self.assertTrue(self.view()['busy'])
-    def test_special(self):
-        for name,data in [('secret.txt','hi'),('账户恢复密钥.txt','hello'),('fake.txt','127.0.0.1'),('run.command','code'),('AGENTS.md','x')]:
-            src=self.root/name
-            src.write_text(data)
-            with self.assertRaises(p.Stop):self.submit('add',paths=[str(src)])
-        src=self.root/'link.csv'
-        src.symlink_to(self.material)
-        with self.assertRaises(p.Stop):self.submit('add',paths=[str(src)])
-        (self.f/'资料').symlink_to(self.root)
-        with self.assertRaises(p.Stop):self.submit('add',paths=[str(self.material)])
+        self.assertIn('data/样本.csv',(self.f/'WRITER.md').read_text())
+        self.release(session)
+        self.row=self.view()
+        self.submit(who='gemini')
+        self.assertEqual(target.read_bytes(),self.material.read_bytes())
+        self.assertFalse((self.f/'资料').exists())
+
+    def test_external_link_in_project(self):
+        (self.f/'external.csv').symlink_to(self.material)
+        with self.assertRaises(p.Stop):self.submit()
+        self.mock.assert_not_called()
+
     def test_protect_unregistered(self):
         (self.root/'projects.json').write_text('{"paths":[],"groups":[]}')
         with self.assertRaises(p.Stop):self.submit(who='claude')
