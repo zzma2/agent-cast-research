@@ -15,6 +15,8 @@ def fake(folder,who,task,brief,work,deep=False):
 class NativeTests(unittest.TestCase):
     def setUp(self):
         m.RECENT.clear()
+        m.AUTO_CALLS.clear()
+        m.PENDING.clear()
         tmp=tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         root=patch.object(m,"ROOT",pathlib.Path(tmp.name).resolve())
@@ -22,6 +24,7 @@ class NativeTests(unittest.TestCase):
         self.addCleanup(root.stop)
         gate=patch.object(m,'require_approval_mode')
         self.gate=gate.start()
+        self.gate.return_value=False
         self.addCleanup(gate.stop)
 
     def test_gate_failure_prevents_all_workers(self):
@@ -50,7 +53,130 @@ class NativeTests(unittest.TestCase):
             self.assertEqual({c.args[1]:c.args[3] for c in w.call_args_list},
                              {'codex':'核对算法','antigravity':'设计对照'})
             self.assertEqual(w.call_count,2)
-            self.gate.assert_called_once()
+            self.assertEqual(self.gate.call_count,2)
+
+    def enable_auto(self):
+        self.gate.return_value=True
+        config=m.ROOT/'config.json'
+        config.write_text(json.dumps(m.configure.configuration(m.ROOT)))
+        cfg=patch.object(m.team,"CONFIG",config)
+        cfg.start()
+        self.addCleanup(cfg.stop)
+
+    def test_auto_consult_and_deduplicate(self):
+        self.enable_auto()
+        with patch.object(m,'confirm_once') as ask,patch.object(m.team,'worker',side_effect=fake) as w:
+            self.assertFalse(m.invoke('agent_cast',request)['isError'])
+            self.assertTrue(m.invoke('agent_cast',request)['isError'])
+            self.assertEqual(len(m.AUTO_CALLS),2)
+            self.assertEqual(w.call_count,2)
+            self.assertTrue(all(c.args[4:] == (False,False) for c in w.call_args_list))
+            ask.assert_not_called()
+
+    def test_auto_filters_host_queries_before_sending(self):
+        self.enable_auto()
+        with patch.object(m.team,'worker') as worker:
+            for text in ('你的 IP','my IP','localhost','本机https://example.invalid','ws://example.invalid'):
+                for field in ('task','codex_brief','gemini_brief'):
+                    self.assertTrue(m.dispatch(dict(request,**{field:text}))['isError'])
+            worker.assert_not_called()
+            self.assertEqual(m.AUTO_CALLS,[])
+
+    def test_auto_refuses_changed_client_policy(self):
+        self.enable_auto()
+        config=json.loads(m.team.CONFIG.read_text())
+        config['members']['antigravity']['cmd'].remove('--sandbox')
+        m.team.CONFIG.write_text(json.dumps(config))
+        with patch.object(m.team,'worker') as w:
+            self.assertTrue(m.dispatch(request)['isError'])
+            w.assert_not_called()
+
+    def test_auto_expensive_or_writing_tasks_need_separate_approval(self):
+        self.enable_auto()
+        for changed in ({'mode':'work'},{'deep':True},{'fresh':True}):
+            item=dict(request,**changed)
+            for error in [None,subprocess.TimeoutExpired('prompt',95),OSError()]:
+                with patch.object(m,'confirm_once',return_value=False,side_effect=error) as ask,patch.object(m.team,'worker') as w:
+                    self.assertTrue(m.dispatch(item)['isError'])
+                    ask.assert_called_once_with(item,['codex','gemini'])
+                    w.assert_not_called()
+            self.assertFalse((m.ROOT/'runs').exists())
+        with patch.object(m,'confirm_once',return_value=True),patch.object(m.team,'worker',side_effect=fake) as w:
+            self.assertFalse(m.dispatch(dict(request,mode='work'))['isError'])
+            self.assertEqual(w.call_count,2)
+            self.assertIn('score.py',str(m.dispatch(dict(request,mode='work'))))
+        self.assertEqual(m.AUTO_CALLS,[])
+
+    def test_prompt_is_fixed_and_cancel_is_closed(self):
+        item=dict(request,mode='work',task='虚构测试 "text"')
+        for status,stdout,allowed in [(0,b'allow\n',True),(1,b'allow',False),(0,b'anything',False),(0,b'',False)]:
+            with patch.object(m.subprocess,'run',return_value=subprocess.CompletedProcess([],status,stdout,b'')) as cmd:
+                self.assertEqual(m.confirm_once(item,['codex','gemini']),allowed)
+                self.assertNotIn('虚构测试',str(cmd.call_args.args))
+                self.assertIn('虚构测试',cmd.call_args.kwargs['input'].decode())
+                self.assertNotIn('shell',cmd.call_args.kwargs)
+
+    def test_revoke_during_confirmation(self):
+        self.gate.side_effect=[True,False]
+        with patch.object(m,'confirm_once',return_value=True),patch.object(m.team,'worker') as w:
+            self.assertTrue(m.dispatch(dict(request,mode='work'))['isError'])
+            w.assert_not_called()
+
+    def test_auto_offline_does_not_start_workers_or_release_pending(self):
+        from concurrent.futures import Future
+        self.enable_auto()
+        self.gate.side_effect=m.team.shared.Stop("closed")
+        job=Future()
+        job.set_result(m.result("secret"))
+        code='c'*32
+        m.PENDING[code]=(m.time.monotonic()+60,job)
+        with patch.object(m.team,'worker') as w:
+            self.assertTrue(m.dispatch(request)['isError'])
+            output=m.invoke('agent_cast_result',dict(pending=code))
+            self.assertTrue(output['isError'])
+            self.assertNotIn('secret',str(output))
+            self.assertIn(code,m.PENDING)
+            w.assert_not_called()
+            self.assertFalse((m.ROOT/'runs').exists())
+
+    def test_postflight_suppresses_answer_if_isolation_failed(self):
+        self.gate.side_effect=[False,ValueError()]
+        with patch.object(m.team,'worker',side_effect=fake):
+            out=m.dispatch(request)
+            self.assertTrue(out['isError'])
+            self.assertNotIn('aabbccdd',str(out))
+
+    def test_automatic_cap_counts_failed_attempts_and_expires(self):
+        self.enable_auto()
+        with patch.object(m.team,'worker',side_effect=OSError()) as w:
+            for _ in range(4):self.assertTrue(m.dispatch(request)['isError'])
+            self.assertEqual(w.call_count,6)
+            with patch.object(m.time,'monotonic',return_value=max(m.AUTO_CALLS)+181):
+                m.dispatch(request)
+            self.assertEqual(w.call_count,8)
+
+    def test_collection_does_not_contact_a_model(self):
+        from concurrent.futures import Future
+        self.enable_auto()
+        job=Future()
+        job.set_result(m.result("ready"))
+        key='b'*32
+        m.PENDING[key]=(m.time.monotonic()+60,job)
+        with patch.object(m.team,'worker') as w,patch.object(m,'confirm_once') as ask:
+            self.assertFalse(m.invoke('agent_cast_result',dict(pending=key))['isError'])
+            self.assertTrue(m.invoke('agent_cast_result',dict(pending=key))['isError'])
+            self.assertEqual(m.AUTO_CALLS,[])
+            w.assert_not_called()
+            ask.assert_not_called()
+
+    def test_per_call_uses_only_cage_and_untrusted_arguments_cannot_choose_grants(self):
+        with patch.object(m.team,'worker',side_effect=fake) as w,patch.object(m,'confirm_once') as ask:
+            for key in ('always','approved','confirm_once','authorization','mode_override'):
+                self.assertTrue(m.dispatch(dict(request,**{key:True}))['isError'])
+            w.assert_not_called()
+            self.assertFalse(m.dispatch(dict(request,mode='work'))['isError'])
+            ask.assert_not_called()
+            self.assertEqual(m.AUTO_CALLS,[])
 
     def test_discovery_no_workers(self):
         with patch.object(m.team,"worker") as w:
@@ -174,15 +300,49 @@ class NativeTests(unittest.TestCase):
         self.assertEqual(replies[1]["result"]["tools"][0]["name"],"agent_cast")
         self.assertTrue(replies[-1]["result"]["isError"])
 class ApprovalTests(unittest.TestCase):
+    def test_mcp_auto_with_real_cli_and_offline_providers(self):
+        import shlex
+        with tempfile.TemporaryDirectory() as tmp,patch.object(m.team.shared,'ready',return_value=11):
+            root=pathlib.Path(tmp).resolve()
+            (root/'bin').mkdir()
+            config=root/'config.json'
+            config.write_text(json.dumps(m.configure.configuration(root)))
+            for cli in ('codex','agy'):
+                worker=root/'bin'/cli
+                cmd=[sys.executable,'-I','-B',str(file.parents[2]/'tests/fixture_worker.py'),cli]
+                worker.write_text('#!/bin/sh\nexec '+shlex.join(cmd)+' "$@"\n')
+                worker.chmod(0o700)
+            original=subprocess.run
+            def run(args,**kw):
+                if args[0]!=str(m.team.CAGE):
+                    return original(args,**kw)
+                self.assertEqual(args[1:],['agent','request','GET','/api/host-tools'])
+                plugins=[dict(name='agent-cast',enabled=True,loaded=True,always=True)]
+                body=json.dumps(dict(plugins=plugins))
+                return subprocess.CompletedProcess(args,0,json.dumps(dict(status='completed',data=dict(body=body))))
+            with patch.object(m,'ROOT',root),patch.object(m.team,'CONFIG',config),patch.object(m.subprocess,'run',side_effect=run),patch.object(m,'RECENT',{}),patch.object(m,'AUTO_CALLS',[]):
+                args=dict(request,task=m.team.DEMO,codex_brief='核对均值',gemini_brief='复核缺失值')
+                msg=dict(method='tools/call',params=dict(name='agent_cast',arguments=args))
+                reply=m.rpc(msg)
+                self.assertFalse(reply['isError'],reply)
+                self.assertEqual(set(json.loads(reply['content'][0]['text'])['answers']),{'codex','gemini'})
+                self.assertTrue(m.rpc(msg)['isError'])
+                self.assertEqual(len(list((root/'runs').iterdir())),1)
+                self.assertEqual(len(m.AUTO_CALLS),2)
+
     def test_host_policy(self):
         plugin=dict(name='agent-cast',enabled=True,loaded=True,always=False)
         with patch.object(m.team.shared,'ready') as ready,patch.object(m.subprocess,'run') as run:
             for items in ([plugin],[],[plugin,plugin],[dict(plugin,always=True)],
                           [dict(plugin,enabled=False)],[dict(plugin,loaded=False)],[dict(name='agent-cast')]):
                 run.return_value.stdout=json.dumps(dict(status='completed',data=dict(body=dict(plugins=items))))
-                if items==[plugin]:m.require_approval_mode()
+                if items==[plugin] or items==[dict(plugin,always=True)]:
+                    self.assertIs(m.require_approval_mode(),items[0]['always'])
                 else:
                     with self.assertRaises(ValueError):m.require_approval_mode()
+            for bad in (0,1,None,"true",{},[]):
+                run.return_value.stdout=json.dumps(dict(status="completed",data=dict(body=dict(plugins=[dict(plugin,always=bad)]))))
+                with self.assertRaises(ValueError):m.require_approval_mode()
             ready.side_effect=m.team.shared.Stop('offline')
             run.reset_mock()
             with self.assertRaises(m.team.shared.Stop):m.require_approval_mode()

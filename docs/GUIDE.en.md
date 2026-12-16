@@ -13,7 +13,7 @@ Run commands from the repository root. Cast Meter follows macOS language prefere
 ```mermaid
 flowchart LR
     U[Researcher or developer] --> C[Claude in Cage]
-    C -->|Approved request| A[Agent Cast]
+    C -->|Task brief| A[Agent Cast]
     A -->|Implementation review| X[Codex on Mac]
     A -->|Independent design| G[Gemini on Mac]
     X -->|Reply| A
@@ -40,7 +40,7 @@ Tell Claude who should do what, or leave the choice open. A one-off assignment a
 
 - Ordinary replies target roughly 200 Chinese characters unless your format or completeness requirements take priority. Routine Gemini consultations use `gemini-4-neon-medium`. Deep review and work-mode advice use `gemini-4-neon-high`. Codex follows CLI defaults for advice and uses high reasoning for code or explicit deep review. Ask for deep analysis to request `deep=true`. Independently opened clients use their own model settings.
 - Each plugin process checks for successful consultations within the past three minutes per assistant, matching the question, assignment and depth. It retains fingerprints for duplicate checks and does not replay answers into other chats. If only one assistant succeeded, a repeated request skips that assistant. There is no automatic retry. Explicit recalculation can use `fresh=true`. Code-writing requests bypass deduplication. Restarting clears the check history.
-- The plugin verifies Cage readiness, isolation checks and plugin permissions. Review the actual text in Cage. The plugin cannot infer which text you approved from status alone.
+- The plugin verifies Cage readiness, isolation checks and plugin permissions. See [Plugin permissions](#plugin-permissions).
 - A slow request can return a temporary `pending` code. Ask Claude in the same chat to collect it with `agent_cast_result`. This retrieves the answer without a new model request. The code allows one successful retrieval within 15 minutes in that process. Wait if still pending. Reloading invalidates the code. If the client times out without a code, inspect the local `runs/chat-…/returned.json` before resending. Keep the run folder private.
 - A late approval can still start work after a client timeout. Check whether the task ran before approving or repeating it. [Claude Code MCP timeouts](https://code.claude.com/docs/en/env-vars) depend on the connection. The installer leaves global settings untouched.
 
@@ -141,7 +141,23 @@ If Claude has no quota, use handoff or directly open the saved project with one 
 
 ## Installation and maintenance
 
-- In Cage, leave Agent Cast set to ask before each call. With “Always allow” enabled, the current plugin blocks both dispatch and result retrieval.
+### Plugin permissions
+
+Cage asks before each call by default. To reduce interruptions, open **Plugins → Agent Cast → Permissions** in Cage and select **Always allow** for this plugin only. Revoke it there to restore individual prompts. Leave host mode and other plugins unchanged.
+
+| Action | With Always allow |
+|---|---|
+| Ordinary `ask` | Send the brief to the selected assistant or assistants after checks pass |
+| `agent_cast_result` | Retrieve a result once with a valid code, without another model call |
+| Generate source files with `work`, use `deep=true` or recalculate with `fresh=true` | A separate Mac prompt must be accepted. Cancellation, no response within 90 seconds or a missing dialog stops dispatch |
+| Change the project writer | You still hand off manually |
+
+Each plugin process allows up to six automatic consultations in any three minutes. Two recipients count as two. Failed attempts count, skipped duplicates do not. Excess requests stop without queuing or automatic retries. Reloading clears counts and pending results.
+
+[Cage grants](https://claude-cage.com/docs/plugins/) persist across projects and sessions. An automatic consultation sends the brief to the selected provider. Models and text filters can make mistakes. Keep the default for confidential work. Installation and upgrades leave existing grants unchanged. Check them before upgrading. See [Security](../SECURITY.en.md).
+
+### Updates and maintenance
+
 - If a CLI is missing, run `/usr/bin/python3 -I -B configure.py --codex /path/to/codex --agy /path/to/agy` with the actual trusted executables. Desktop mode looks for Cage, ChatGPT and Antigravity in `/Applications`. Terminal mode is also available.
 - Save your work, end the handoff and quit the meter before updating the checkout in place. Run `./meter/build.sh`, then `open "./Cast Meter.app"`. If you enabled launch at login, rerun `/usr/bin/python3 -I -B configure.py --login-item` to update the path. The installer preserves custom login items.
 - Only if needed, update the plugin with `/usr/bin/python3 -I -B configure.py --upgrade-plugin` or project rules with `/usr/bin/python3 -I -B configure.py --upgrade-project "Example"`. Replace Example with the project name. Review custom rules manually. Reload the plugin in Cage and check tool availability in a new chat.
@@ -193,4 +209,4 @@ Run `/usr/bin/python3 -I -B tests/run.py` from the repository root for offline t
 
 - **Cast Meter.** Synthetic data was used to check both interface languages, lead selection and cancellation. Offline tests cover login item migration, file changes, quota interruptions and consecutive handoffs. Verify the actual folder after switching desktop clients.
 - **OneDrive.** Tests on one Mac covered sync status, a single-project mount, file readback and revocation. Two independent directories simulated a switch between machines. Sync latency between physical devices remains untested.
-- **Agent Cast.** Claude Code inside Cage has been tested with one and two assistants. Routing decisions can vary by task. Retrieval codes, timeouts and duplicate requests were tested with local simulations. Client and network checks describe conditions at the time of inspection.
+- **Agent Cast.** Claude Code inside Cage has been tested with one and two assistants. Routing decisions can vary by task. Automatic grants, retrieval and deduplication used offline simulations. No permanent grant was enabled on a live account. Client and network checks describe conditions at the time of inspection.

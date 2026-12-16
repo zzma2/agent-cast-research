@@ -36,6 +36,18 @@ class FlowTests(unittest.TestCase):
         for text in ('用户指定','不把一次安排当惯例','独立完成时不派活','优先自己做','逐次确认'):
             self.assertIn(text,rules)
 
+    def test_previous_rules_still_open_without_silent_upgrade(self):
+        import hashlib
+        for name,h in [('AGENTS.md','899a6c091122cd7f309043a3ff5624ee7f9adc6b793e9c9855e0782723504583'),
+                       ('CLAUDE.md','481f1bb4a02e979e9b58a870b6b69bfee5653cf10c2a062f47b9492bcee6e16c')]:
+            self.assertEqual(hashlib.sha256(p.PREVIOUS_TEMPLATES[name].encode()).hexdigest(),h)
+            (self.f/name).write_text(p.PREVIOUS_TEMPLATES[name])
+        p.check(self.f,self.d)
+        self.assertEqual((self.f/'CLAUDE.md').read_text(),p.PREVIOUS_TEMPLATES['CLAUDE.md'])
+        p.upgrade_rules('Sample')
+        self.assertIn('始终允许',(self.f/'CLAUDE.md').read_text())
+        p.check(self.f,self.d)
+
     def test_legacy_guide_is_only_a_document(self):
         card=self.f/'科研路线.md'
         card.write_text('custom notes')

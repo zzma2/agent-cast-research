@@ -87,7 +87,7 @@ open "./Cast Meter.app"
 /usr/bin/python3 -I -B configure.py --install-plugin
 ```
 
-在 Cage 中启用 Agent Cast，按[安装说明](docs/GUIDE.md#安装与维护)设置插件权限。打开新的 Claude Code 会话或重新连接 `computer`，确认可以找到 `agent_cast`。只有 Cage 内的 Claude 可以通过这个插件派活。[查看使用方法与权限边界](docs/GUIDE.md#按需派活)
+在 Cage 中启用 Agent Cast，在[插件授权](docs/GUIDE.md#插件授权)里可选「始终允许」来简化普通咨询和结果领取。打开新的 Claude Code 会话或重新连接 `computer`，确认可以找到 `agent_cast`。只有 Cage 内的 Claude 可以通过这个插件派活。[查看使用方法与权限边界](docs/GUIDE.md#按需派活)
 
 ### Cast Meter 设置
 

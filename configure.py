@@ -92,6 +92,9 @@ def install_plugin(root,home,*,upgrade=False):
     known={'server.py':'818165803c4a4e432f28209ad20d0687e682f93a1229716cda4b316fd8119a09',
            'plugin.json':'b00e918efefd070db056a906b951a76eb2e875971ea52a4cc800d97de2d1ce1a',
            'i18n.json':'43b6974e909e2d20047e20eb077f82d86d88bfdfb555217b88d8c961fa7a9fcd'}
+    v12={'server.py':'e78ac1afcf7fc9aab8005cdb6f7621674974f72b249ae643d7f129043f8d443d',
+         'plugin.json':'1690e2b3b69e916f410ffd5742ee66a2f1ebd957ed9414d7ed93413dc7c7994f',
+         'i18n.json':'68137ceba5db9ab947c86450dfc15fdbeb6f675a8b15f06cefba3bffa7b88033'}
     old={}
     for name,data in files.items():
         f=dest/name
@@ -107,7 +110,7 @@ def install_plugin(root,home,*,upgrade=False):
             matched=next((b for b in bindings if b.encode() in raw),None)
             if not matched:raise ValueError('插件绑定其他目录，未覆盖')
             normalized=raw.replace(matched.encode(),marker.encode(),1)
-        if hashlib.sha256(normalized).hexdigest()!=known[name]:
+        if hashlib.sha256(normalized).hexdigest() not in (known[name],v12[name]):
             raise ValueError('插件有自定义修改，未覆盖')
         old[name]=raw
     def replace(name,data):
@@ -178,7 +181,7 @@ def main():
     if args.install_plugin or args.upgrade_plugin:
         if not (ROOT/'var/config.json').is_file():raise ValueError('请先配置客户端')
         install_plugin(ROOT,Path.home(),upgrade=args.upgrade_plugin)
-        print('已写入本地插件。请在 Cage 中核对权限，保留逐次确认。')
+        print('已写入本地插件。请在 Cage 中重载并核对权限。默认逐次确认，已有授权不会被修改。')
     if args.upgrade_project:
         import sys
         sys.path.insert(0,str(ROOT/'handoff'))

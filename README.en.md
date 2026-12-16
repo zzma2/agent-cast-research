@@ -87,7 +87,7 @@ To ask for help from a Claude conversation, review the [server](native/agent-cas
 /usr/bin/python3 -I -B configure.py --install-plugin
 ```
 
-Enable Agent Cast in Cage and check the [plugin settings](docs/GUIDE.en.md#installation-and-maintenance). Start a new Claude Code conversation or reconnect `computer` and look for `agent_cast`. Only Claude inside Cage can dispatch work through this plugin. [Usage and permissions](docs/GUIDE.en.md#requesting-help)
+Enable Agent Cast in Cage and optionally select [Always allow](docs/GUIDE.en.md#plugin-permissions) for routine consultations and result retrieval. Start a new Claude Code conversation or reconnect `computer` and look for `agent_cast`. Only Claude inside Cage can dispatch work through this plugin. [Usage and permissions](docs/GUIDE.en.md#requesting-help)
 
 ### Cast Meter settings
 

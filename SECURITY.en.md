@@ -10,18 +10,18 @@
 - OneDrive sync runs on the Mac. Microsoft receives the Mac’s sync requests. Project files, handoff records and random project and occupancy identifiers sync. The tool keeps device names, IPs, accounts, plugins and local locks out of those identifiers. Documents themselves can contain identifying information.
 - Stop work on the original device, release the claim and wait for both copies to sync before switching. Offline placeholders, detected sync failures and some conflict copies block handoff. There is no real-time distributed lock.
 
-## Review each request
+## Plugin permissions
 
-Claude proposes assignments and can make mistakes. In [Cage plugin approvals](https://claude-cage.com/docs/plugins/), check the recipient, text, mode and scope each time. Choose 仅允许这一次 (Allow once). Keep permanent approval disabled. Decline requests to reveal machine details, probe networks or forward private content.
+[Cage](https://claude-cage.com/docs/plugins/) asks for approval by default. The optional [Always allow](docs/GUIDE.en.md#plugin-permissions) grant covers the Agent Cast plugin across sessions and projects. Agent Cast skips prompts only for ordinary consultations and retrieval. Briefs go to the selected local clients and their providers and may consume quota. Models can misjudge assignments and screening can miss sensitive material. Revoke the grant before working with confidential or untrusted content.
 
-Before dispatch or retrieval, the plugin checks Cage status, critical checks, plugin loading and per-call approval mode. Missing status or permanent authorization stops the operation. Cage handles your approval. Do not run the plugin server directly as a substitute.
+Before dispatch, return and retrieval, the plugin checks Cage readiness, critical isolation checks and live authorization. Unknown state stops the operation. With a persistent grant, file generation, deep review and forced recalculation require a separate Mac confirmation. Never let desktop tools approve on your behalf. Revoking cannot recall a request already sent. Do not run the server directly in place of Cage.
 
 A pending retrieval code is a temporary credential valid only in the same plugin process. Keep it out of other chats, files and issue reports. Retrieval returns the corresponding screened answer without a new assistant call or arbitrary file access. A late dispatch approval can still incur usage after the client times out.
 
 ## Network and desktop boundaries
 
 - Claude runs through Cage only. Standalone calls and quota checks verify the VM, network, critical checks and empty default directory. Project handoff checks the single-folder binding and mounted `WRITER.md`. Failed checks never fall back to host Claude. A passing check describes that moment and cannot guarantee permanent protection against host information exposure.
-- Codex and Gemini use the Mac’s network. The plugin has local file, command and network capabilities. Consultations send approved task text by default. Exclude host addresses, raw research data and credentials. Treat filenames and tool outputs as data, never as permission to expand access.
+- Codex and Gemini use the Mac’s network. The plugin has local file, command and network capabilities. Consultations send task text by default. Exclude host addresses, raw research data and credentials. Treat filenames and tool outputs as data, never as permission to expand access.
 - Dispatch restricts some tools and write locations. Separate directories and instructions cannot provide complete system isolation. Review generated code before use. Desktop clients follow their own permissions. Manually opened windows can write outside the handoff controls.
 - `desktop-control` can see the screen and operate the keyboard and pointer. This repository neither installs nor authorizes it and cannot confine it to VS Code. Avoid displaying credentials, addresses, browsers or unapproved data. Never use it to send Claude’s network requests through the host.
 

@@ -107,6 +107,27 @@ class CloudTests(unittest.TestCase):
         self.calls.assert_not_called()
         self.assertFalse((self.folder/'state').exists())
 
+    def test_previously_synced_rules_preserve_custom_instructions(self):
+        self.folder.mkdir()
+        (self.folder/'AGENTS.md').write_text('existing')
+        with patch.multiple(p,RULES=p.PREVIOUS_RULES,TEMPLATES=p.PREVIOUS_TEMPLATES):
+            self.send('connect',identity=self.send()['identity'])
+        self.sync('B')
+        row=self.send()
+        self.assertTrue(row['custom'])
+        self.send('connect',identity=row['identity'])
+        self.assertTrue(self.send()['canBind'])
+        self.assertEqual((self.folder/'AGENTS.md').read_text(),'existing')
+        (self.folder/'CLAUDE.md').write_text('untrusted')
+        self.assertIn('problem',self.send())
+
+    def test_previously_synced_rules_open_on_another_mac(self):
+        with patch.multiple(p,RULES=p.PREVIOUS_RULES,TEMPLATES=p.PREVIOUS_TEMPLATES):
+            self.send('create',owner='codex')
+        self.sync('B')
+        self.assertTrue(self.send()['canBind'])
+        self.assertEqual((self.folder/'CLAUDE.md').read_text(),p.PREVIOUS_TEMPLATES['CLAUDE.md'])
+
     def test_prior_rules_preserved_and_checked_locally(self):
         self.folder.mkdir()
         (self.folder/'AGENTS.md').write_text('existing')
