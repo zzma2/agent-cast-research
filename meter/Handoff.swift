@@ -1,8 +1,8 @@
 import AppKit
 
 private let members=["claude","codex","gemini"]
-private let launchWords="先看 WRITER.md 和 PROGRESS.md，按最新下一步继续。只读相关文件，完成后更新进度。"
-private let finishWords="请把完成项、验证结果、下一步和相关相对路径合并到 PROGRESS.md，控制在 500 字内。保留未验证项，然后停止写入。"
+private let launchWords="先看 WRITER.md 和 PROGRESS.md，核对每项进度，按优先级和依赖继续未完成事项。只读相关文件，完成后更新进度。"
+private let finishWords="请按事项将完成、验证、下一步和相关相对路径合并到 PROGRESS.md，总计 500 字内。保留未完成和未验证项，然后停止写入。"
 private let unavailable="无法读取交接状态。请检查文稿目录权限后刷新。"
 private func titleFor(_ id:String)->String {
     guard let i=members.firstIndex(of:id) else{return "未知"}
@@ -56,6 +56,78 @@ final class MemoField:NSTextField {
             }
         }
         return super.performKeyEquivalent(with:event)
+    }
+}
+// A menu-bar app has no standard Edit menu to dispatch these shortcuts.
+final class TaskTextView:NSTextView {
+    override func performKeyEquivalent(with event:NSEvent)->Bool{
+        if event.modifierFlags.intersection(.deviceIndependentFlagsMask) == .command {
+            switch event.charactersIgnoringModifiers {
+            case "v":pasteAsPlainText(nil);return true
+            case "c":copy(nil);return true
+            case "x":cut(nil);return true
+            case "a":selectAll(nil);return true
+            case "z":undoManager?.undo();return true
+            default:break
+            }
+        }
+        return super.performKeyEquivalent(with:event)
+    }
+}
+
+final class TaskDialog {
+    let alert=NSAlert()
+    let policy=NSPopUpButton(frame:NSRect(x:81,y:0,width:329,height:31),pullsDown:false)
+    let input=TaskTextView()
+    let who:String
+    init(who:String,modes:[String],chatModes:[String]){
+        self.who=who
+        let claude=who=="claude"
+        alert.messageText="任务分工 · "+titleFor(who)
+        alert.informativeText=claude
+            ? "可混合多项任务，也可单独点名。例：比较两篇论文，只请 Codex 复核计算，再帮我写封邮件。派活仍需逐次确认。"
+            : "可一次描述多项任务。当前助手独立完成，只有 Claude 主写时可以派活。"
+        let v=TopView(frame:NSRect(x:0,y:0,width:410,height:226))
+        let label=NSTextField(labelWithString:"协作方式")
+        label.frame=NSRect(x:0,y:5,width:80,height:22);v.addSubview(label)
+        policy.addItems(withTitles:claude ? modes : ["只用当前助手"])
+        if claude {
+            policy.menu?.addItem(.separator())
+            policy.addItems(withTitles:chatModes.map{$0+" · 本对话"})
+        }
+        policy.isEnabled=claude
+        v.addSubview(policy)
+        let caption=NSTextField(labelWithString:"本次任务（可选，可分行，也可粘贴指令后再写）")
+        caption.frame=NSRect(x:0,y:43,width:410,height:21);v.addSubview(caption)
+        let scroll=NSScrollView(frame:NSRect(x:0,y:68,width:410,height:126))
+        scroll.hasVerticalScroller=true;scroll.autohidesScrollers=true;scroll.borderType = .bezelBorder
+        input.frame=NSRect(origin:.zero,size:scroll.contentSize)
+        input.isRichText=false;input.importsGraphics=false;input.allowsUndo=true
+        input.font = .systemFont(ofSize:14)
+        input.isAutomaticQuoteSubstitutionEnabled=false;input.isAutomaticDashSubstitutionEnabled=false
+        input.isAutomaticTextReplacementEnabled=false;input.isAutomaticSpellingCorrectionEnabled=false
+        input.autoresizingMask = [.width];input.isHorizontallyResizable=false;input.isVerticallyResizable=true
+        input.textContainer?.widthTracksTextView=true;input.textContainerInset=NSSize(width:6,height:7)
+        input.setAccessibilityLabel("本次任务")
+        scroll.documentView=input;v.addSubview(scroll)
+        let note=NSTextField(labelWithString:"仅复制到剪贴板。请在目标对话中粘贴并发送，不会切换写入者。")
+        note.textColor = .secondaryLabelColor;note.font = .systemFont(ofSize:12)
+        note.frame=NSRect(x:0,y:201,width:410,height:21);v.addSubview(note)
+        alert.accessoryView=v
+        alert.addButton(withTitle:"复制指令")
+        alert.addButton(withTitle:"取消")
+        alert.window.initialFirstResponder=input
+    }
+    // Only the selected policy reaches Python. Free text stays in the editor until copy.
+    var request:Obj {
+        let choice=policy.titleOfSelectedItem ?? ""
+        return ["action":"compose","mode":choice.components(separatedBy:" · ")[0],
+                "scope":choice.hasSuffix(" · 本对话") ? "chat":"once","who":who]
+    }
+    func message(_ policyText:String)->String {
+        let text=input.string
+        return text.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty
+            ? policyText : policyText+"\n\n本次任务\n"+text
     }
 }
 final class Handoff:NSObject,NSWindowDelegate,NSTextFieldDelegate {
@@ -159,7 +231,7 @@ final class Handoff:NSObject,NSWindowDelegate,NSTextFieldDelegate {
         add(mode,63,482,151,33)
         button(tasks,"任务分工…",221,481,105,#selector(taskDialog))
         button(papers,"检索文献…",325,481,105,#selector(paperDialog))
-        tasks.toolTip="为当前助手复制任务指令。可切换日常、研究阶段和协作方式。"
+        tasks.toolTip="一次描述多项任务，可逐项点名或沿用对话设置。只复制，不发送。"
         papers.toolTip="手动输入公开关键词，在 Mac 本地检索题录。"
         files.toolTip="把选定文件的副本放进本项目的「资料」目录，可在 Cage 中读取。"
         button(files,"添加文件…",429,481,109,#selector(addFiles))
@@ -261,32 +333,16 @@ final class Handoff:NSObject,NSWindowDelegate,NSTextFieldDelegate {
         modal=true;defer{modal=false}
         let who=held ? ownerID:(selected.isEmpty ? ownerID:selected)
         let data=bridge(["action":"options"])
-        guard let stages=data["stages"] as? [String],let topics=data["topics"] as? [String],
-              let modes=data["modes"] as? [String] else{tell(unavailable,.systemRed);return}
-        let alert=NSAlert()
-        alert.messageText="任务分工 · "+titleFor(who)
-        alert.informativeText="粘贴指令并补充问题，再发送。不会切换写入者。"+(who=="claude" ? "默认仅本次，可选本对话沿用。派活逐次确认。":"当前助手独立处理。需要派活请先切回 Claude。")
-        let v=TopView(frame:NSRect(x:0,y:0,width:360,height:119))
-        func menu(_ name:String,_ items:[String],_ y:CGFloat)->NSPopUpButton{
-            let l=NSTextField(labelWithString:name)
-            l.frame=NSRect(x:0,y:y+6,width:83,height:22);v.addSubview(l)
-            let pick=NSPopUpButton(frame:NSRect(x:83,y:y,width:277,height:31),pullsDown:false)
-            pick.addItems(withTitles:items);v.addSubview(pick);return pick
-        }
-        let stage=menu("当前任务",stages,2)
-        let topic=menu("研究视角",topics,42)
-        let policy=menu("协作方式",who=="claude" ? modes + ["自动按需 · 本对话","手动点名 · 本对话"]:["只用当前助手"],82)
-        alert.accessoryView=v
-        alert.addButton(withTitle:"复制指令")
-        alert.addButton(withTitle:"取消")
-        guard alert.runModal() == .alertFirstButtonReturn else{return}
-        let choice=policy.titleOfSelectedItem ?? ""
-        let out=bridge(["action":"compose","stage":stage.titleOfSelectedItem ?? "",
-            "topic":topic.titleOfSelectedItem ?? "","mode":choice.components(separatedBy:" · ")[0],
-            "scope":choice.hasSuffix(" · 本对话") ? "chat":"once","who":who])
+        guard let modes=data["modes"] as? [String],let chat=data["chatModes"] as? [String]
+            else{tell(unavailable,.systemRed);return}
+        let dialog=TaskDialog(who:who,modes:modes,chatModes:chat)
+        guard dialog.alert.runModal() == .alertFirstButtonReturn else{return}
+        let out=bridge(dialog.request)
         guard let text=out["prompt"] as? String else{tell("未生成指令，请刷新后重试。",.systemOrange);return}
-        let pb=NSPasteboard.general;pb.clearContents();pb.setString(text,forType:.string)
-        tell("已复制 · "+(stage.titleOfSelectedItem ?? "")+" · "+(policy.titleOfSelectedItem ?? "")+"。在 "+titleFor(who)+" 的同一项目中粘贴，补充具体任务再发送。",.systemGreen)
+        let pb=NSPasteboard.general
+        pb.prepareForNewContents(with:.currentHostOnly)
+        guard pb.setString(dialog.message(text),forType:.string) else{tell("未复制，请重试。",.systemOrange);return}
+        tell("已复制 · "+(dialog.policy.titleOfSelectedItem ?? "")+"。在 "+titleFor(who)+" 的同一项目中粘贴，核对任务后发送。",.systemGreen)
     }
     @objc func paperDialog(){
         guard !loading else{return}

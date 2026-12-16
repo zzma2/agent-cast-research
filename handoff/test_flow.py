@@ -19,31 +19,59 @@ class FlowTests(unittest.TestCase):
         self.d=p.load('Sample')[1]
 
     def test_routes(self):
-        menu=panel.dispatch({'action':'options'})
-        with patch.object(p,'call',side_effect=AssertionError()),patch.object(lit,'fetch',side_effect=AssertionError()):
-            for stage in menu['stages']:
-                for topic in menu['topics']:
-                    for mode in menu['modes']:
-                        out=panel.dispatch(dict(action='compose',stage=stage,topic=topic,mode=mode,who='claude'))['prompt']
-                        self.assertLess(len(out),300)
-                        self.assertIn(flow.MODES[mode],out)
-                        if stage=='日常任务':
-                            self.assertNotIn('Healthcare',out)
-                            self.assertNotIn('实验代码',out)
-                        elif topic!='跟随任务':
-                            self.assertIn(flow.FOCUS[topic],out)
+        with patch.object(p,'directories',side_effect=AssertionError()),patch.object(p,'call',side_effect=AssertionError()),patch.object(lit,'fetch',side_effect=AssertionError()):
+            menu=panel.dispatch({'action':'options'})
+            self.assertEqual(set(menu),{'modes','chatModes'})
+            self.assertEqual(menu['modes'][0],'沿用对话设置')
+            for mode in menu['modes']:
+                out=panel.dispatch(dict(action='compose',mode=mode,who='claude'))['prompt']
+                self.assertLess(len(out),100)
+                self.assertIn(flow.MODES[mode],out)
+                self.assertNotIn('科研',out)
+                if mode!='只用当前助手':self.assertIn('逐次确认',out)
+
+    def test_no_presets_or_task_text_sent_to_bridge(self):
+        for key in ('topic','stage','tasks'):
+            with self.assertRaises(p.Stop):
+                panel.dispatch(dict(action='compose',mode='自动按需',who='claude',**{key:'example'}))
+        for name in ('AGENTS.md','CLAUDE.md','科研路线.md'):
+            rules=(self.f/name).read_text()
+            for legacy in ('只做当前阶段','研究视角','Healthcare','医疗 AI','World Model'):
+                self.assertNotIn(legacy,rules)
+        self.assertEqual(set(flow.CHECKLISTS),set(flow.OUTPUTS))
+        self.assertIn('保留未完事项',p.RULES)
+        self.assertIn('不继承上次的单项指派',p.TEMPLATES['CLAUDE.md'])
 
     def test_scopes(self):
-        for mode in ('手动点名','自动按需'):
-            self.assertIn('本对话后续',flow.compose('寻找 idea','跨方向',mode,'claude','chat'))
-            self.assertIn('仅本次',flow.compose('日常任务','跟随任务',mode,'claude'))
-        with self.assertRaises(ValueError):flow.compose('读论文','跟随任务','只请 Gemini','claude','chat')
+        self.assertEqual(set(flow.CHAT_MODES),{'手动点名','自动按需'})
+        for mode in flow.MODES:
+            self.assertIn('仅本次',flow.compose(mode,'claude'))
+            if mode in flow.CHAT_MODES:
+                self.assertIn('本对话后续',flow.compose(mode,'claude','chat'))
+            else:
+                with self.assertRaises(ValueError):flow.compose(mode,'claude','chat')
+        with self.assertRaises(ValueError):flow.compose('自动按需','claude','project')
 
     def test_no_delegate_or_unknown(self):
         for member in ('codex','gemini'):
-            self.assertIn('不转派',flow.compose('读论文','跟随任务','自动按需',member))
-            with self.assertRaises(ValueError):flow.compose('读论文','跟随任务','只请 Codex',member)
-        with self.assertRaises(ValueError):flow.compose('../custom','跟随任务','自动按需','claude')
+            self.assertIn('不转派',flow.compose('只用当前助手',member))
+            for mode in set(flow.MODES)-{'只用当前助手'}:
+                with self.assertRaises(ValueError):flow.compose(mode,member)
+        with self.assertRaises(ValueError):flow.compose('../custom','claude')
+        with self.assertRaises(ValueError):flow.compose('只用当前助手','other')
+
+    def test_multiple_items_survive_handoff(self):
+        body='整理文献已完成，待核验引用。\n实验等待结果，邮件已完成。\n'
+        (self.f/'PROGRESS.md').write_text(body)
+        record=p.updated(body,'先核验引用，再看实验状态。')
+        p.save(self.f/'PROGRESS.md',record)
+        for who in ('codex','gemini','claude'):
+            inv={}
+            progress=p.check(self.f,self.d,inv)
+            p.handoff(self.f,self.d,who,progress,inv)
+            self.assertEqual(p.check(self.f,self.d),record)
+            self.assertEqual(p.parts(record)[0],body.rstrip())
+
 
     def test_integrity(self):
         inv={}
