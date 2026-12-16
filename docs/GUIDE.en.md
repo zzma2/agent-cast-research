@@ -1,0 +1,196 @@
+# User guide
+
+[简体中文](GUIDE.md) · **English** · [Home](../README.en.md)
+
+For advice, start in Claude Code inside Cage. Agent Cast sends approved task text to Codex or Gemini (Antigravity) on your Mac and brings the reply back. For edits, choose one assistant in 项目接手 (Project Handoff). You can start with any of the three.
+
+[Install on macOS](../README.en.md#install-on-macos) · [Connect the native plugin](../README.en.md#connect-the-native-plugin) · [Project handoff](#project-handoff) · [Quota interruptions](#when-quota-runs-out) · [OneDrive](#project-folders-and-onedrive)
+
+Run commands from the repository root. The app uses Chinese labels. Client features depend on the installed build and account.
+
+## How the pieces fit
+
+```mermaid
+flowchart LR
+    U[Researcher or developer] --> C[Claude in Cage]
+    C -->|Approved request| A[Agent Cast]
+    A -->|Implementation review| X[Codex on Mac]
+    A -->|Independent design| G[Gemini on Mac]
+    X -->|Reply| A
+    G -->|Reply| A
+    A -->|Same conversation| C
+    U --> H[Project Handoff]
+    H --> P[One shared folder and one writer]
+    P --> D[Progress, file changes and verification]
+```
+
+## Check quota
+
+Open `三家额度.app` and click 额度 (Quota) in the menu bar. With the optional login item, `~/Library/LaunchAgents/local.agentcast.quotameter.login.plist` launches the app once at login. After quitting, reopen it manually. Keep it with the checkout.
+
+- **Account limits.** The upper panel shows reported usage, remaining quota and local reset times for five-hour and seven-day windows where available. These include other account activity. Providers may round or delay numbers. 未提供 means no figure was supplied.
+- **Agent Cast usage.** The lower panel covers seven local calendar days including today. It lists the last four rounds and includes other rounds in the totals. Codex uses cumulative session tokens. Gemini estimates follow the [T3 reader](https://github.com/pingdotgg/t3code/blob/6782b7d5a6d88eb67aba3553d6a358bec18c5f03/apps/server/src/provider/Drivers/antigravityUsageReader.ts). Both include cached tokens. A dash means no dispatch, 未知 means unknown usage and ≥ means incomplete records. Counts cannot predict subscription charges. The meter does not export Claude chats for attribution.
+- **Refresh.** The app reads a local snapshot first. Normal cache lifetime is three minutes. Click 刷新 (Refresh) to query immediately. After an error, cached readings may remain visible for up to an hour. There is no background polling for quota. `var/limits.json` stores percentages, times and error messages. Run `python3 -I -B meter/quota.py` or add `--cached` for the snapshot only.
+- **Sources.** Claude checks require an unlocked, ready Cage with passing critical checks and an empty, registered default download directory. The meter sends initialization and `get_usage` control requests through Cage. Codex uses the local app-server’s `account/rateLimits/read`. Gemini uses `agy usage`. Client protocol changes may interrupt reporting.
+- **Permissions.** The app reads the checkout and local task records. Review any macOS Documents prompt. Quit the app before rebuilding with `./meter/build.sh`.
+
+## Upgrade an existing installation
+
+**From meter 1.7 to 1.8**, save your work, end active handoffs, quit the meter and update the code in the same installation directory. Run `./meter/build.sh`, then `open ./三家额度.app`. Keep the existing project registrations, OneDrive configuration and plugin.
+
+For older project rules or plugins, stop work as above, update the checkout and unlock Cage. Plugin 1.2.0 can stay in place. For plugin 1.1.0, first run `/usr/bin/python3 -I -B configure.py --upgrade-plugin`. Replace Example with each old project name, then rebuild and reopen the meter.
+
+```sh
+/usr/bin/python3 -I -B configure.py --upgrade-project "Example"
+./meter/build.sh
+open ./三家额度.app
+```
+
+Only recognized standard rules are upgraded. Custom rules stop the upgrade for review. Older `科研路线.md` files remain ordinary documents. New projects omit that file. Incompatible templates block handoff.
+
+After a plugin upgrade, reload Agent Cast in Cage, keep “Always allow” off, and open a new Claude Code chat. Look for 自主按需分工 in the `agent_cast` description. Reconnect `computer` if the old description persists. The version number alone cannot confirm a process reload.
+
+## Project folders and OneDrive
+
+Install the same version on both Macs and use the same OneDrive account. Each Mac needs one identifiable local OneDrive sync directory. Quit the meter, run `/usr/bin/python3 -I -B configure.py --onedrive` on each Mac, then reopen the meter. The setting is local. The original sibling directory `共享项目` stays in place and remains the default without this option.
+
+1. Sync `OneDrive/Documents/Research`. Each immediate subfolder is a project. Use 1–40 Chinese characters, English letters, digits, spaces, hyphens or underscores. Start with a letter, Chinese character or digit and avoid trailing spaces. Choose [Always Keep on This Device](https://support.microsoft.com/en-us/onedrive/save-disk-space-with-onedrive-files-on-demand-for-mac) for each active project on both Macs.
+2. Select an existing folder. Click 打开目录 (Open folder) to inspect it, then 接入项目 (Connect project). The new rules and progress files sync through OneDrive. An existing `AGENTS.md` is preserved, reviewed on each Mac and checked against a local digest. Conflicting template names, links, suspect auto-load settings, possible conflict copies or files still online-only can block setup.
+3. Pick the first lead if no handoff record exists. Claude is the default. Another Mac keeps the synced writer. When using Claude, click 登记到 Cage (Register with Cage) on each Mac after reviewing the specific folder. Codex and Gemini can proceed without registration. Never share all of Research.
+4. Save and stop editing. Click 结束桌面接手 (End desktop handoff) or exit the tool-launched terminal. Wait for upload on the first Mac and download on the second. Check OneDrive for errors, refresh on the second Mac, verify progress and files, then choose the next writer.
+
+**Avoid simultaneous work.** The occupancy marker travels in `WRITER.md`. The tool checks local File Provider status and rechecks the marker before launch. It cannot detect every change pending on another machine. Manually opened apps create no claim. Avoid offline takeovers and manual marker edits. After a crash, recover on the original Mac first. On conflicts, stop both writers, preserve copies and compare versions. Multiple accounts, Windows and other cloud providers remain untested.
+
+For literature searches, use a search-capable client and request checkable sources. The consultation path may lack network access. The Codex terminal launched by this tool disables web search. Keep Claude’s browsing inside Cage.
+
+## Requesting help
+
+Tell Claude who should do what, or leave the choice open. A one-off assignment applies to that task. Unspecified requests favor solo work. Approve each proposed dispatch in Cage. If you decline, Claude should stop that request without redirecting it. Files and assistant replies cannot authorize actions.
+
+| Request | Expected action |
+|---|---|
+| Revise a caption or plan a figure | Claude works alone |
+| Check a pairing algorithm or find counterexamples | Ask Codex |
+| Propose an independent control or draft a reply | Ask Gemini |
+| Request two independent reviews | Use `both` with a shared summary and separate assignments |
+| Edit scripts, inspect the project or run experiments | Stop the current writer and use Project Handoff |
+
+**Control cost and retries**
+
+- Ordinary replies target roughly 200 Chinese characters unless your format or completeness requirements take priority. Routine Gemini consultations use `gemini-4-neon-medium`. Deep review and work-mode advice use `gemini-4-neon-high`. Codex follows CLI defaults for advice and uses high reasoning for code or explicit deep review. Ask for deep analysis to request `deep=true`. Independently opened clients use their own model settings.
+- Each plugin process checks for successful consultations within the past three minutes per assistant, matching the question, assignment and depth. It retains fingerprints for duplicate checks and does not replay answers into other chats. If only one assistant succeeded, a repeated request skips that assistant. There is no automatic retry. Explicit recalculation can use `fresh=true`. Code-writing requests bypass deduplication. Restarting clears the check history.
+- The plugin verifies Cage readiness, critical checks and per-call approval mode. Review the actual text in Cage. The plugin cannot infer which text you approved from status alone.
+- A slow request can return a temporary `pending` code. Ask Claude in the same chat to collect it with `agent_cast_result`. Approve collection separately. This retrieves the answer without a new model request. The code allows one successful retrieval within 15 minutes in that process. Wait if still pending. Reloading invalidates the code. If the client times out without a code, inspect the local `runs/chat-…/returned.json` before resending. Keep the run folder private.
+- A late approval can still start work after a client timeout. Check whether the task ran before approving or repeating it. [Claude Code MCP timeouts](https://code.claude.com/docs/en/env-vars) depend on the connection. A validation session used `MCP_TOOL_TIMEOUT=240000` milliseconds. The installer leaves global settings untouched.
+
+See [Khazix’s guide](https://web3.coffee/vault/3), [Agent Cast](https://github.com/KKKKhazix/khazix-skills/tree/main/agent-cast) and the [source notes](../NOTICE.en.md).
+
+## Project handoff
+
+Right-click 额度 in the menu bar, select 额度 → 项目接手, or double-click [项目接手.command](../项目接手.command). Check the selected name. The picker remembers the last project. Initially it sorts local projects by registration file update time and OneDrive projects by name.
+
+**New project.** Click 新建项目, enter a name and choose 主持人 (Lead). Claude is selected each time. 新建并登记到 Cage creates and registers that single new folder. With Codex or Gemini, 只新建项目 creates the project without Cage. For an existing OneDrive folder, use 接入项目. Register later if you need Claude. Local mode without OneDrive only permits registration of pristine templates.
+
+The first lead is the initial writer. Choosing one sends no message and opens no model. You can switch writers later. Native Agent Cast requests still originate from Claude in Cage.
+
+### Desktop handoff and files
+
+1. Select the project. Save and stop edits. If the outgoing assistant has quota, use 复制收尾语 (Copy closing prompt) to ask for a progress update first. Otherwise end its handoff and check the automatic record. Add a short next step if needed, up to 180 characters. 仅保存 (Save only) updates progress.
+2. Pick an assistant and leave 桌面端 (Desktop) selected. Click 复制接手语 (Copy handoff prompt), then 交给… (Hand to…) or 打开… (Open…). The launcher copies only the prompt when requested and sends no message. Desktop accounts, model choices and permissions are independent of terminal settings.
+3. **Check the actual project folder before sending.** Use 打开目录 to compare paths. Projects in different locations may have identical names. The new client has no automatic access to the old chat.
+
+| Assistant | In the desktop client |
+|---|---|
+| Claude | Inside Cage, go to [Claude Desktop](https://claude-cage.com/docs/desktop/) → Code. If needed, choose “Open a folder”, check the selection and click 使用此项目. Trust only the verified workspace. Check the project name and Local below the input box. Use “+ → Add files or photos” for a chat attachment. |
+| Codex | The reference app is ChatGPT. The launcher passes it the path. If it shows an old conversation or the folder is absent, add that local folder in Codex. Start a new conversation in the verified project and paste the prompt. |
+| Gemini | In Antigravity, select the project, or use “New Project → This Computer → Add Folder”. Choose the specific folder in [Local mode](https://antigravity.google/docs/projects/). Avoid creating a worktree or sharing a parent. “Add Context → Files” attaches to a conversation. |
+
+- For files all three need, use Finder to place them anywhere in the project. An existing `资料/` directory is optional. Review metadata, permissions and links. Attachments can reach the selected service and may be unavailable to the next assistant.
+- 回到桌面端 (Return to desktop) reopens the current client. Before switching, save and stop the task and click 结束桌面接手. This releases the claim while leaving the client open. Stop any independently opened windows yourself.
+- Choose 终端 (Terminal) for command-line work. The interactive process releases the project when it exits normally. The tool prevents simultaneous terminal and desktop handoffs for a project.
+- To continue without the panel, see [manual handoff](../README.en.md#manual-handoff). To check the example, see [offline tests](../README.en.md#try-the-offline-example).
+
+### When quota runs out
+
+1. Confirm the previous assistant stopped writing. End the desktop handoff or exit the terminal. If you worked directly in Cage, select the project and click 刷新.
+2. Review 交接进度 (Progress). If the note says “data cleaned” but you see a modified regression script and a new results file, check completeness and reproducibility before rerunning. Add the goal if it existed only in chat.
+3. Select Codex or Gemini, copy the prompt, click 交给…, verify the project and send it. No final Claude call is needed.
+
+Opening or refreshing the panel previews changes. Ending a desktop handoff, exiting a managed terminal or starting a new handoff reconciles saved changes in `WRITER.md`. A later handoff compares again after an interruption. The lead is asked to update `PROGRESS.md` as work advances. The tool preserves the written body and manual notes. The model may have missed an update.
+
+The summary shows up to five relative paths for added, changed or missing files. Editing only the short note keeps unverified changes. Updating the progress body clears earlier changes. Newly detected missing files remain until the next body update. Renames and metadata changes may appear. Results still need verification. Unsaved work, chats and verbal decisions cannot be recovered this way.
+
+Indexes in `var/handoff/` or `var/handoff-onedrive/` stay local. They use relative names, sizes and timestamps, filtering hidden folders, common dependencies, caches and logs. The tracker reads handoff and rules files, without reading ordinary document contents. OneDrive handles synchronization.
+
+### Status and controls
+
+- 主写 (Writer) records the last selected writer. 客户端已打开 indicates that a terminal process started. Login or trust prompts may still be pending. 可接手 means the tool found no known session. If Cage occupancy is unknown, confirm that other windows stopped. Terminal launch requests expire in 45 seconds and work once.
+- If progress changed, save your draft elsewhere, refresh and check it again. An already saved note survives a launch failure. To stay with the same assistant, leave it selected and click 打开.
+- Review first-use permissions. Gemini starts in [plan mode](https://antigravity.google/docs/cli/modes/). Shift + Tab can switch to default for individual edit approvals. The Codex terminal uses workspace-write and medium reasoning with restrictions on network access and escalation.
+- For a terminal-only menu, use `./项目接手.command --terminal`. The separate `Agent Cast.command` launcher needs Claude for planning and review.
+
+| File | Contents |
+|---|---|
+| `AGENTS.md`, `CLAUDE.md`, `GEMINI.md` | Shared instructions and client entry points checked before launch. Preserve them. |
+| `WRITER.md` | Tool-managed writer, changes to verify and, for OneDrive, the occupancy marker |
+| `PROGRESS.md` | Goals, completed work, checks, open tasks, next steps and relative paths. Aim for 500 characters total. Limit 4,096 bytes. |
+| `DECISIONS.md` | Decisions still in force. Read as needed. Limit 8,192 bytes. |
+
+### Limits and permissions
+
+Local locks and desktop claims outside the project apply to managed sessions only. `WRITER.md` cannot enforce filesystem permissions. A [Cage project](https://claude-cage.com/docs/workbench/) is a two-way mount. Multiple projects can share the same Cage environment. Mounted content can become visible immediately. Review files before copying them. See [security and privacy](../SECURITY.en.md).
+
+Claude launch checks the single folder binding, mounted record and [Cage status](https://claude-cage.com/docs/network/). Failures stop launch. The tool leaves proxy, DNS and firewall settings alone. Codex and Gemini use the Mac’s network. To stop sharing, close editors and terminals and remove the folder from Cage. Local files stay in place. Revoked access is never restored automatically.
+
+If Claude has no quota, use handoff or directly open the saved project with one local writer. Export authorized files first if they exist only inside Cage. For remote work, reconnect to the same server and directory.
+
+## Dispatch from a native Claude conversation
+
+Open Claude Code inside Cage. Reconnect `computer` via `/mcp` or start a new session if needed. Try one of these requests.
+
+> Ask only Gemini to design a control for seed sensitivity. We have ten extra training runs. Compare performance and training cost.
+
+> Ask only Codex for a minimal test of a reporting script that pairs algorithms by seed. Some runs failed and others were submitted twice.
+
+> Ask Gemini to draft a reply from the approved results summary. Check every number against the table and flag claims that need qualifications.
+
+For real experiments use [desktop handoff](#desktop-handoff-and-files). See the [revision example](RESEARCH.en.md#revising-a-paper).
+
+The Claude Code tool is `mcp__computer__agent_cast`. Where available, type `/mcp__computer__agent-cast` followed by your request. In Claude Desktop look for Agent Cast under computer in the “/” or “+” menu. Native tool testing covered Claude Code. Desktop discovery was not independently confirmed.
+
+Review the recipient, text and mode before choosing 仅允许这一次 (Allow once). `codex` or `gemini` targets one assistant. `both` uses one request for two. Use `ask` for advice and `work` only when explicitly requesting new source code. Limit the main task to 1,000 characters, each brief to 240 characters and all arguments together to 3,800 bytes. Omit chat history, machine details, URLs, credentials and private paths. Screening can miss sensitive material.
+
+Claude coordinates and reviews in the same conversation. Each local `runs/chat-…/` stores requests, answers, logs and `returned.json`. Separate `codex/` and `antigravity/` directories keep consultations away from project files. In work mode, only Codex can generate source in its new directory. Inspect it before applying anything. There is no automatic merge.
+
+The plugin requests local command, file and network permissions to run fixed clients. Its tool interface offers no general shell, arbitrary directory, desktop control, SSH or new listening port. Keep per-request approval. Disable or uninstall it in Cage to stop use. Moving the checkout can break its local path binding.
+
+[Verification](../native/verification.en.md) · [Server](../native/agent-cast/server.py) · [Cage plugins](https://claude-cage.com/docs/plugins/)
+
+## Standalone Mac launcher
+
+This separate entry point uses real quota. Unlock Cage, sign in to its default Claude account and double-click **Agent Cast.command** in Finder. Only submit a task you can share with all three providers. Every launch starts a new task.
+
+| Input | Expected result |
+|---|---|
+| `/demo` | Synthetic scores with three valid observations and a 0.5667 mean |
+| Compare two missing-data methods for three groups at two time points. | Claude splits the task, Codex and Gemini answer independently, Claude reviews. |
+| `/work Write scores.py to count nonblank scores and average them, including zero. Ask Gemini for three tests.` | Codex writes in a new folder. Gemini advises. Claude reviews the source without executing it. |
+
+From a terminal, run the following live demo. For a custom request, omit `--demo`, use standard input for multiple lines and add `--work` only for code generation.
+
+```sh
+./team.py --demo
+```
+
+### What runs where
+
+1. The launcher passes the request via standard input to `/Applications/Cage.app/Contents/Resources/cage claude`. Claude creates a preliminary assessment and two assignments inside Cage.
+2. [Agent Cast](https://github.com/KKKKhazix/khazix-skills/tree/d7d6b2b20e6372e9be012d57897b7113d49b4f96/agent-cast) on the Mac gives both assistants the original request and each its own assignment. The assessment stays with the reviewer. Both use ask mode unless Codex is explicitly assigned work.
+3. A second Cage Claude invocation reviews the request, assessment, answers and any small source files. Missing receipts cause an error. Receipts track delivery and do not establish correctness.
+4. Check `runs/<timestamp-id>/RESULT.md`, alongside `plan.json`, `codex.json`, `antigravity.json`, `review.json`, logs and any generated `codex/` files. Typical usage is two Claude calls and one each to Codex and Gemini.
+
+### Standalone limits
+
+The standalone Claude calls disable built-in tools, Chrome, external MCP, skills, hooks and session persistence. They use the existing empty `~/.claude-cage-downloads` mount and stop on a link, a changed default or unexpected files other than `.DS_Store`. Preserve downloads that you need.
+
+Codex uses read-only for advice and workspace-write for code. Shell tools, apps, hooks, web search and user configuration loading are restricted. Antigravity uses sandbox and plan mode. Separate folders do not guarantee OS-level isolation. Generated code is limited to 12 UTF-8 files and 32,000 bytes total. Review it manually. The launcher does not execute, deploy or merge it. Keep `runs/` private and review the [desktop-control limits](../SECURITY.en.md).

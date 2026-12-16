@@ -1,5 +1,7 @@
 # 来源与改动说明
 
+**简体中文** · [English](NOTICE.en.md)
+
 ## 协作方法与上游代码
 
 - 数字生命卡兹克（[@Khazix0918](https://x.com/Khazix0918)）的[三模型协作指南原帖](https://x.com/Khazix0918/status/2124680457623425334)及[可阅读的转载](https://web3.coffee/vault/3)。采用 Claude 拆解与核验、Gemini 独立设计、GPT 计算与审查的协作分工。项目接手、断额恢复与科研复算是本项目的扩展。

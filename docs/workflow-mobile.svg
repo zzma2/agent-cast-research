@@ -2,7 +2,7 @@
   <title id="title">Claude 对话协作和项目交接</title>
   <desc id="desc">经你确认，Cage 内 Claude 通过本机 Agent Cast 向 Codex 或 Gemini 派发任务，回复返回原对话。交接时停止原任务，再让另一家打开同一项目目录。</desc>
   <style>
-    text { font: 17px "Helvetica Neue", Arial, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; fill: #334961 }
+    text { font-size: 17px; font-family: "Helvetica Neue", Arial, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; fill: #334961 }
     .head { font-weight: 700; font-size: 22px; fill: #172b45 }
     .label { font-weight: 600; font-size: 18px; fill: #172b45 }
     .name { font-weight: 700; font-size: 21px }
@@ -56,11 +56,11 @@
     <text x="39" y="506" class="num">1</text>
     <text x="39" y="571" class="num">2</text>
     <text x="39" y="636" class="num">3</text>
-    <text x="71" y="504" class="label">确认 Claude 已停止写入</text>
+    <text x="71" y="504" class="label">确认原任务已停止写入</text>
     <text x="71" y="530">再点「结束桌面接手」</text>
     <text x="71" y="569" class="label">查看交接进度</text>
     <text x="71" y="595">共用同一项目目录，不同步聊天</text>
-    <text x="71" y="634" class="label">选 Codex 或 Gemini</text>
+    <text x="71" y="634" class="label">选择下一位助手</text>
     <text x="71" y="660">核对目录，发送接手语</text>
   </g>
 </svg>

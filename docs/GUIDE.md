@@ -1,5 +1,7 @@
 # 详细操作
 
+**简体中文** · [English](GUIDE.en.md)
+
 **日常从 Cage 内的 Claude 原生对话开始。** 只有 Claude 在 Cage 中运行。Agent Cast 会把你确认的任务发给 Mac 本机的 Codex 或 Gemini（Antigravity），再将回复送回 Claude 对话。只想听取意见时，不用切换项目。需要另一家继续修改文件时，再用菜单栏的「项目接手」。
 
 首次使用请先[安装工作流](../README.md#在-mac-上安装完整工作流)，再[接入 Claude 原生对话](../README.md#接入-claude-原生对话)。以下命令在 macOS 的仓库根目录运行。客户端版本、账号和模型选择可能不同。
@@ -32,13 +34,15 @@ flowchart LR
 
 ## 升级到按需协作
 
+**从面板 1.7 升到 1.8**　保存并结束接手，退出面板，更新原安装目录里的代码。运行 `./meter/build.sh`，再执行 `open ./三家额度.app`。无需重新登记项目、设置 OneDrive 或升级插件。以下步骤适用于更早的版本。
+
 升级前保存工作，停止原任务、结束项目接手并退出额度面板。更新同一安装目录中的代码，解锁 Cage。首次安装见[安装说明](../README.md#在-mac-上安装完整工作流)。
 
 1. 已有 Agent Cast 1.2.0 插件的用户无需更新插件。旧版 1.1.0 用户先运行 `/usr/bin/python3 -I -B configure.py --upgrade-plugin`。
 2. 以下命令的项目名称换成你自己的。每个旧项目分别升级一次，再构建并打开新版面板。
 
 ```sh
-/usr/bin/python3 -I -B configure.py --upgrade-project "协作项目"
+/usr/bin/python3 -I -B configure.py --upgrade-project "Example"
 ./meter/build.sh
 open ./三家额度.app
 ```
@@ -85,7 +89,7 @@ open ./三家额度.app
 
 没有安装面板时，可参考[手动交接](../README.md#不使用-claude-时如何交接)。只想验证样例数字时，可直接[离线复算](../README.md#离线运行示例)。
 
-**右键点 Mac 菜单栏的「额度」**，或左键点「额度 → 项目接手」。双击 [项目接手.command](../项目接手.command) 也会打开同一窗口。项目下拉框记住上次选择，首次打开默认选最近登记或变更写入者的项目。先核对项目名。
+**右键点 Mac 菜单栏的「额度」**，或左键点「额度 → 项目接手」。双击 [项目接手.command](../项目接手.command) 也会打开同一窗口。项目下拉框记住上次选择，首次打开时本地模式按登记文件更新时间排序，OneDrive 模式按项目名排序。先核对项目名。
 
 ### 桌面接手和文件
 

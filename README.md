@@ -1,8 +1,12 @@
 # Agent Cast Research
 
+**简体中文** · [English](README.en.md)
+
 **在 Cage 内用 Claude Code 统筹项目，按需与 Mac 本机的 Codex、Gemini 协作。**
 
 这套工作流面向中国内地的科研人员和开发者。改一段代码、润色一封邮件，通常一家就够了。要同时兼顾方案设计、代码实验、图表和写作时，再让三家分工。只有 Claude 在 Cage 内运行，Codex 和 Gemini（通过 Antigravity）使用各自的本机客户端和账号。
+
+**新建项目时可以选择主持人。** 默认由 Claude 主持。选择 Codex 或 Gemini 时，无需先启动 Cage。主持人负责修改文件和记录进度。通过原生插件按需派活仍由 Cage 内的 Claude 发起。
 
 <picture>
   <source media="(max-width: 670px)" srcset="docs/workflow-mobile.svg">

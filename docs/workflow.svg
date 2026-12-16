@@ -116,7 +116,7 @@
       <text x="168" y="624" class="sub">点「结束桌面接手」</text>
       <text x="530" y="586" class="label">查看交接进度</text>
       <text x="530" y="624" class="sub">共用同一目录，不同步聊天</text>
-      <text x="892" y="586" class="label">选 Codex 或 Gemini</text>
+      <text x="892" y="586" class="label">选择下一位助手</text>
       <text x="892" y="624" class="sub">核对目录，发送接手语</text>
     </g>
   </g>
