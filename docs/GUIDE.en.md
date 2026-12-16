@@ -2,11 +2,11 @@
 
 [简体中文](GUIDE.md) · **English** · [Home](../README.en.md)
 
-For advice, start in Claude Code inside Cage. Agent Cast sends approved task text to Codex or Gemini (Antigravity) on your Mac and brings the reply back. For edits, choose one assistant in 项目接手 (Project Handoff). You can start with any of the three.
+For advice, start in Claude Code inside Cage. Agent Cast sends approved task text to Codex or Gemini (Antigravity) on your Mac and brings the reply back. For edits, choose one assistant in Project Handoff. You can start with any of the three.
 
 [Install on macOS](../README.en.md#install-on-macos) · [Connect the native plugin](../README.en.md#connect-the-native-plugin) · [Project handoff](#project-handoff) · [Quota interruptions](#when-quota-runs-out) · [OneDrive](#project-folders-and-onedrive)
 
-Run commands from the repository root. The app uses Chinese labels. Client features depend on the installed build and account.
+Run commands from the repository root. Cast Meter follows macOS language preferences at launch. Chinese uses Simplified Chinese, with English as the fallback. Project files and terminal output keep their original language. Client features depend on the installed build and account.
 
 ## How the pieces fit
 
@@ -26,24 +26,24 @@ flowchart LR
 
 ## Check quota
 
-Open `三家额度.app` and click 额度 (Quota) in the menu bar. With the optional login item, `~/Library/LaunchAgents/local.agentcast.quotameter.login.plist` launches the app once at login. After quitting, reopen it manually. Keep it with the checkout.
+Open `Cast Meter.app` and click Quota in the menu bar. With the optional login item, `~/Library/LaunchAgents/local.agentcast.quotameter.login.plist` launches the app once at login. After quitting, reopen it manually. Keep it with the checkout.
 
-- **Account limits.** The upper panel shows reported usage, remaining quota and local reset times for five-hour and seven-day windows where available. These include other account activity. Providers may round or delay numbers. 未提供 means no figure was supplied.
-- **Agent Cast usage.** The lower panel covers seven local calendar days including today. It lists the last four rounds and includes other rounds in the totals. Codex uses cumulative session tokens. Gemini estimates follow the [T3 reader](https://github.com/pingdotgg/t3code/blob/6782b7d5a6d88eb67aba3553d6a358bec18c5f03/apps/server/src/provider/Drivers/antigravityUsageReader.ts). Both include cached tokens. A dash means no dispatch, 未知 means unknown usage and ≥ means incomplete records. Counts cannot predict subscription charges. The meter does not export Claude chats for attribution.
-- **Refresh.** The app reads a local snapshot first. Normal cache lifetime is three minutes. Click 刷新 (Refresh) to query immediately. After an error, cached readings may remain visible for up to an hour. There is no background polling for quota. `var/limits.json` stores percentages, times and error messages. Run `python3 -I -B meter/quota.py` or add `--cached` for the snapshot only.
+- **Account limits.** The upper panel shows reported usage, remaining quota and local reset times for five-hour and seven-day windows where available. These include other account activity. Providers may round or delay numbers. Unavailable means no figure was supplied.
+- **Agent Cast usage.** The lower panel covers seven local calendar days including today. It lists the last four rounds and includes other rounds in the totals. Codex uses cumulative session tokens. Gemini estimates follow the [T3 reader](https://github.com/pingdotgg/t3code/blob/6782b7d5a6d88eb67aba3553d6a358bec18c5f03/apps/server/src/provider/Drivers/antigravityUsageReader.ts). Both include cached tokens. A dash means no dispatch, Unknown means unknown usage and ≥ means incomplete records. Counts cannot predict subscription charges. The meter does not export Claude chats for attribution.
+- **Refresh.** The app reads a local snapshot first. Normal cache lifetime is three minutes. Click Refresh to query immediately. After an error, cached readings may remain visible for up to an hour. There is no background polling for quota. `var/limits.json` stores percentages, times and error messages. Run `python3 -I -B meter/quota.py` or add `--cached` for the snapshot only.
 - **Sources.** Claude checks require an unlocked, ready Cage with passing critical checks and an empty, registered default download directory. The meter sends initialization and `get_usage` control requests through Cage. Codex uses the local app-server’s `account/rateLimits/read`. Gemini uses `agy usage`. Client protocol changes may interrupt reporting.
 - **Permissions.** The app reads the checkout and local task records. Review any macOS Documents prompt. Quit the app before rebuilding with `./meter/build.sh`.
 
 ## Upgrade an existing installation
 
-**From meter 1.7 to 1.8**, save your work, end active handoffs, quit the meter and update the code in the same installation directory. Run `./meter/build.sh`, then `open ./三家额度.app`. Keep the existing project registrations, OneDrive configuration and plugin.
+**From meter 1.7 or 1.8 to Cast Meter 1.9**, save your work, end active handoffs, quit the meter and update the code in the same installation directory. Run `./meter/build.sh`, then `open "./Cast Meter.app"`. If previously enabled, update the login item with `/usr/bin/python3 -I -B configure.py --login-item` before your next login. This migrates only the standard item pointing to this checkout. After checking the new app, move the old app bundle to Trash. Keep the existing project registrations, OneDrive configuration and plugin.
 
 For older project rules or plugins, stop work as above, update the checkout and unlock Cage. Plugin 1.2.0 can stay in place. For plugin 1.1.0, first run `/usr/bin/python3 -I -B configure.py --upgrade-plugin`. Replace Example with each old project name, then rebuild and reopen the meter.
 
 ```sh
 /usr/bin/python3 -I -B configure.py --upgrade-project "Example"
 ./meter/build.sh
-open ./三家额度.app
+open "./Cast Meter.app"
 ```
 
 Only recognized standard rules are upgraded. Custom rules stop the upgrade for review. Older `科研路线.md` files remain ordinary documents. New projects omit that file. Incompatible templates block handoff.
@@ -55,9 +55,9 @@ After a plugin upgrade, reload Agent Cast in Cage, keep “Always allow” off, 
 Install the same version on both Macs and use the same OneDrive account. Each Mac needs one identifiable local OneDrive sync directory. Quit the meter, run `/usr/bin/python3 -I -B configure.py --onedrive` on each Mac, then reopen the meter. The setting is local. The original sibling directory `共享项目` stays in place and remains the default without this option.
 
 1. Sync `OneDrive/Documents/Research`. Each immediate subfolder is a project. Use 1–40 Chinese characters, English letters, digits, spaces, hyphens or underscores. Start with a letter, Chinese character or digit and avoid trailing spaces. Choose [Always Keep on This Device](https://support.microsoft.com/en-us/onedrive/save-disk-space-with-onedrive-files-on-demand-for-mac) for each active project on both Macs.
-2. Select an existing folder. Click 打开目录 (Open folder) to inspect it, then 接入项目 (Connect project). The new rules and progress files sync through OneDrive. An existing `AGENTS.md` is preserved, reviewed on each Mac and checked against a local digest. Conflicting template names, links, suspect auto-load settings, possible conflict copies or files still online-only can block setup.
-3. Pick the first lead if no handoff record exists. Claude is the default. Another Mac keeps the synced writer. When using Claude, click 登记到 Cage (Register with Cage) on each Mac after reviewing the specific folder. Codex and Gemini can proceed without registration. Never share all of Research.
-4. Save and stop editing. Click 结束桌面接手 (End desktop handoff) or exit the tool-launched terminal. Wait for upload on the first Mac and download on the second. Check OneDrive for errors, refresh on the second Mac, verify progress and files, then choose the next writer.
+2. Select an existing folder. Click Open folder to inspect it, then Connect project. The new rules and progress files sync through OneDrive. An existing `AGENTS.md` is preserved, reviewed on each Mac and checked against a local digest. Conflicting template names, links, suspect auto-load settings, possible conflict copies or files still online-only can block setup.
+3. Pick the first lead if no handoff record exists. Claude is the default. Another Mac keeps the synced writer. When using Claude, click Add to Cage on each Mac after reviewing the specific folder. Codex and Gemini can proceed without registration. Never share all of Research.
+4. Save and stop editing. Click End desktop handoff or exit the tool-launched terminal. Wait for upload on the first Mac and download on the second. Check OneDrive for errors, refresh on the second Mac, verify progress and files, then choose the next writer.
 
 **Avoid simultaneous work.** The occupancy marker travels in `WRITER.md`. The tool checks local File Provider status and rechecks the marker before launch. It cannot detect every change pending on another machine. Manually opened apps create no claim. Avoid offline takeovers and manual marker edits. After a crash, recover on the original Mac first. On conflicts, stop both writers, preserve copies and compare versions. Multiple accounts, Windows and other cloud providers remain untested.
 
@@ -87,17 +87,17 @@ See [Khazix’s guide](https://web3.coffee/vault/3), [Agent Cast](https://github
 
 ## Project handoff
 
-Right-click 额度 in the menu bar, select 额度 → 项目接手, or double-click [项目接手.command](../项目接手.command). Check the selected name. The picker remembers the last project. Initially it sorts local projects by registration file update time and OneDrive projects by name.
+Right-click Quota in the menu bar, select Quota → Project Handoff, or double-click [项目接手.command](../项目接手.command). Check the selected name. The picker remembers the last project. Initially it sorts local projects by registration file update time and OneDrive projects by name.
 
-**New project.** Click 新建项目, enter a name and choose 主持人 (Lead). Claude is selected each time. 新建并登记到 Cage creates and registers that single new folder. With Codex or Gemini, 只新建项目 creates the project without Cage. For an existing OneDrive folder, use 接入项目. Register later if you need Claude. Local mode without OneDrive only permits registration of pristine templates.
+**New project.** Click New project, enter a name and choose Lead. Claude is selected each time. Create and add to Cage creates and registers that single new folder. With Codex or Gemini, Create only creates the project without Cage. For an existing OneDrive folder, use Connect project. Register later if you need Claude. Local mode without OneDrive only permits registration of pristine templates.
 
 The first lead is the initial writer. Choosing one sends no message and opens no model. You can switch writers later. Native Agent Cast requests still originate from Claude in Cage.
 
 ### Desktop handoff and files
 
-1. Select the project. Save and stop edits. If the outgoing assistant has quota, use 复制收尾语 (Copy closing prompt) to ask for a progress update first. Otherwise end its handoff and check the automatic record. Add a short next step if needed, up to 180 characters. 仅保存 (Save only) updates progress.
-2. Pick an assistant and leave 桌面端 (Desktop) selected. Click 复制接手语 (Copy handoff prompt), then 交给… (Hand to…) or 打开… (Open…). The launcher copies only the prompt when requested and sends no message. Desktop accounts, model choices and permissions are independent of terminal settings.
-3. **Check the actual project folder before sending.** Use 打开目录 to compare paths. Projects in different locations may have identical names. The new client has no automatic access to the old chat.
+1. Select the project. Save and stop edits. If the outgoing assistant has quota, use Copy wrap-up to ask for a progress update first. Otherwise end its handoff and check the automatic record. Add a short next step if needed, up to 180 characters. Save only updates progress.
+2. Pick an assistant and leave Desktop selected. Click Copy handoff, then Hand to… or Open…. The launcher copies only the prompt when requested and sends no message. Desktop accounts, model choices and permissions are independent of terminal settings.
+3. **Check the actual project folder before sending.** Use Open folder to compare paths. Projects in different locations may have identical names. The new client has no automatic access to the old chat.
 
 | Assistant | In the desktop client |
 |---|---|
@@ -106,15 +106,15 @@ The first lead is the initial writer. Choosing one sends no message and opens no
 | Gemini | In Antigravity, select the project, or use “New Project → This Computer → Add Folder”. Choose the specific folder in [Local mode](https://antigravity.google/docs/projects/). Avoid creating a worktree or sharing a parent. “Add Context → Files” attaches to a conversation. |
 
 - For files all three need, use Finder to place them anywhere in the project. An existing `资料/` directory is optional. Review metadata, permissions and links. Attachments can reach the selected service and may be unavailable to the next assistant.
-- 回到桌面端 (Return to desktop) reopens the current client. Before switching, save and stop the task and click 结束桌面接手. This releases the claim while leaving the client open. Stop any independently opened windows yourself.
-- Choose 终端 (Terminal) for command-line work. The interactive process releases the project when it exits normally. The tool prevents simultaneous terminal and desktop handoffs for a project.
+- Return to app reopens the current client. Before switching, save and stop the task and click End desktop handoff. This releases the claim while leaving the client open. Stop any independently opened windows yourself.
+- Choose Terminal for command-line work. The interactive process releases the project when it exits normally. The tool prevents simultaneous terminal and desktop handoffs for a project.
 - To continue without the panel, see [manual handoff](../README.en.md#manual-handoff). To check the example, see [offline tests](../README.en.md#try-the-offline-example).
 
 ### When quota runs out
 
-1. Confirm the previous assistant stopped writing. End the desktop handoff or exit the terminal. If you worked directly in Cage, select the project and click 刷新.
-2. Review 交接进度 (Progress). If the note says “data cleaned” but you see a modified regression script and a new results file, check completeness and reproducibility before rerunning. Add the goal if it existed only in chat.
-3. Select Codex or Gemini, copy the prompt, click 交给…, verify the project and send it. No final Claude call is needed.
+1. Confirm the previous assistant stopped writing. End the desktop handoff or exit the terminal. If you worked directly in Cage, select the project and click Refresh.
+2. Review Progress. If the note says “data cleaned” but you see a modified regression script and a new results file, check completeness and reproducibility before rerunning. Add the goal if it existed only in chat.
+3. Select Codex or Gemini, copy the prompt, click Hand to…, verify the project and send it. No final Claude call is needed.
 
 Opening or refreshing the panel previews changes. Ending a desktop handoff, exiting a managed terminal or starting a new handoff reconciles saved changes in `WRITER.md`. A later handoff compares again after an interruption. The lead is asked to update `PROGRESS.md` as work advances. The tool preserves the written body and manual notes. The model may have missed an update.
 
@@ -124,8 +124,8 @@ Indexes in `var/handoff/` or `var/handoff-onedrive/` stay local. They use relati
 
 ### Status and controls
 
-- 主写 (Writer) records the last selected writer. 客户端已打开 indicates that a terminal process started. Login or trust prompts may still be pending. 可接手 means the tool found no known session. If Cage occupancy is unknown, confirm that other windows stopped. Terminal launch requests expire in 45 seconds and work once.
-- If progress changed, save your draft elsewhere, refresh and check it again. An already saved note survives a launch failure. To stay with the same assistant, leave it selected and click 打开.
+- Writer records the last selected writer. Client open indicates that a terminal process started. Login or trust prompts may still be pending. Ready means the tool found no known session. If Cage occupancy is unknown, confirm that other windows stopped. Terminal launch requests expire in 45 seconds and work once.
+- If progress changed, save your draft elsewhere, refresh and check it again. An already saved note survives a launch failure. To stay with the same assistant, leave it selected and click Open.
 - Review first-use permissions. Gemini starts in [plan mode](https://antigravity.google/docs/cli/modes/). Shift + Tab can switch to default for individual edit approvals. The Codex terminal uses workspace-write and medium reasoning with restrictions on network access and escalation.
 - For a terminal-only menu, use `./项目接手.command --terminal`. The separate `Agent Cast.command` launcher needs Claude for planning and review.
 

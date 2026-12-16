@@ -24,7 +24,7 @@ flowchart LR
 
 ## 看额度
 
-打开 三家额度.app，点击 Mac 菜单栏的「额度」。无需在 Claude 里发消息。启用登录项后，登录 Mac 时由 `~/Library/LaunchAgents/local.agentcast.quotameter.login.plist` 自动打开一次。手动退出后本次登录不会强制重启，双击应用即可重开。不要单独移动应用或项目。
+打开 `Cast Meter.app`，点击 Mac 菜单栏的「额度」。无需在 Claude 里发消息。启用登录项后，登录 Mac 时由 `~/Library/LaunchAgents/local.agentcast.quotameter.login.plist` 自动打开一次。手动退出后本次登录不会强制重启，双击应用即可重开。不要单独移动应用或项目。
 
 - 上半栏显示账号的 5 小时和 7 天剩余、已用比例及本地重置时间。这包括账号的其他使用场景。各家窗口口径不同，数字取自各自的服务，可能有舍入或延迟。「未提供」表示没有该窗口的数据。
 - 下半栏按本机自然日统计含今天在内近 7 天的 Agent Cast 派活，列出最近 4 轮，合计含其余轮次。Codex 取对应会话的累计 token，Gemini 参考 [T3 的读取方式](https://github.com/pingdotgg/t3code/blob/6782b7d5a6d88eb67aba3553d6a358bec18c5f03/apps/server/src/provider/Drivers/antigravityUsageReader.ts) 估算，两者均含缓存。破折号表示没有派活记录，未知表示缺少用量，≥ 表示部分记录缺失。各家 token 不能直接换算成套餐扣费。没有导出 Cage 内的 Claude 对话来做逐轮归因。
@@ -34,7 +34,7 @@ flowchart LR
 
 ## 升级到按需协作
 
-**从面板 1.7 升到 1.8**　保存并结束接手，退出面板，更新原安装目录里的代码。运行 `./meter/build.sh`，再执行 `open ./三家额度.app`。无需重新登记项目、设置 OneDrive 或升级插件。以下步骤适用于更早的版本。
+**从面板 1.7 或 1.8 升到 Cast Meter 1.9**　保存并结束接手，退出面板，更新原安装目录里的代码。运行 `./meter/build.sh`，再执行 `open "./Cast Meter.app"`。原先开启了登录启动的用户，请再运行一次 `/usr/bin/python3 -I -B configure.py --login-item`，下次登录即使用新路径。工具只迁移同一安装目录的标准登录项。确认新应用可用后可将旧版应用移到废纸篓。无需重新登记项目、设置 OneDrive 或升级插件。以下步骤适用于更早的版本。
 
 升级前保存工作，停止原任务、结束项目接手并退出额度面板。更新同一安装目录中的代码，解锁 Cage。首次安装见[安装说明](../README.md#在-mac-上安装完整工作流)。
 
@@ -44,7 +44,7 @@ flowchart LR
 ```sh
 /usr/bin/python3 -I -B configure.py --upgrade-project "Example"
 ./meter/build.sh
-open ./三家额度.app
+open "./Cast Meter.app"
 ```
 
 新项目直接使用新规则。升级程序只更新可识别的标准规则，遇到自定义规则会停止。旧项目中的 `科研路线.md` 原样保留为普通文档，新项目不再生成。旧模板与当前版本不一致时，项目接手会暂停。

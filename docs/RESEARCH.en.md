@@ -95,7 +95,7 @@ For a handoff rehearsal, put the example CSV in an empty project and have anothe
 
 ## If quota runs out
 
-Stop edits, end the desktop handoff or refresh an unclaimed project. Compare the last written note with the change list and add a missing goal if needed. Pick Codex or Gemini, copy the prompt, click 交给… and send it in a fresh conversation in the correct folder.
+Stop edits, end the desktop handoff or refresh an unclaimed project. Compare the last written note with the change list and add a missing goal if needed. Pick Codex or Gemini, copy the prompt, click Hand to… and send it in a fresh conversation in the correct folder.
 
 If an analysis script changed and new results appeared, check completeness and sample size before rerunning. Timestamps alone say little about correctness. Chat-only instructions, unsaved changes and remote files do not transfer automatically.
 

@@ -8,7 +8,7 @@ let names = ["Claude","Codex","Gemini"]
 let colors = [NSColor(red:0.85,green:0.40,blue:0.25,alpha:1),NSColor(red:0.07,green:0.57,blue:0.45,alpha:1),NSColor(red:0.25,green:0.46,blue:0.86,alpha:1)]
 func timeString(_ epoch:Double,_ fmt:String)->String {
     let f=DateFormatter()
-    f.locale=Locale(identifier:"zh_HK")
+    f.locale=Locale.current
     f.dateFormat=fmt
     return f.string(from:Date(timeIntervalSince1970:epoch))
 }
@@ -33,13 +33,13 @@ final class Board:NSView {
     var footerButtons=[NSButton]()
     override init(frame rect:NSRect) {
         super.init(frame:rect)
-        for (label,x,w,action) in [("刷新",350.0,68.0,#selector(refresh)),("任务记录",11.0,94.0,#selector(logs)),("项目接手",105.0,96.0,#selector(handoff)),("使用说明",203.0,96.0,#selector(helpPage)),("退出",350.0,72.0,#selector(quit))]{
+        for (label,x,w,action) in [(tr("刷新"),330.0,92.0,#selector(refresh)),(tr("任务记录"),11.0,94.0,#selector(logs)),(tr("项目接手"),104.0,115.0,#selector(handoff)),(tr("使用说明"),220.0,96.0,#selector(helpPage)),(tr("退出"),350.0,72.0,#selector(quit))]{
             let b=NSButton(title:label,target:self,action:action)
-            b.frame=NSRect(x:x,y:label=="刷新" ? 13:487,width:w,height:29)
+            b.frame=NSRect(x:x,y:action == #selector(refresh) ? 13:487,width:w,height:29)
             b.bezelStyle = .rounded
             b.font = .systemFont(ofSize:12)
-            b.isBordered=label=="刷新"
-            b.contentTintColor = label=="项目接手" ? .controlAccentColor : .secondaryLabelColor
+            b.isBordered=action == #selector(refresh)
+            b.contentTintColor = action == #selector(handoff) ? .controlAccentColor : .secondaryLabelColor
             footerButtons.append(b)
             addSubview(b)
         }
@@ -51,7 +51,7 @@ final class Board:NSView {
     @objc func handoff(){
         (NSApp.delegate as? Delegate)?.openHandoff()
     }
-    @objc func helpPage(){NSWorkspace.shared.open(root.appendingPathComponent("README.md"))}
+    @objc func helpPage(){NSWorkspace.shared.open(root.appendingPathComponent(chinese ? "README.md":"README.en.md"))}
     func feed(_ raw:Data){
         if let d=try? JSONSerialization.jsonObject(with:raw) as? Obj, d["accounts"] != nil {
             data=d;failed=false
@@ -88,12 +88,12 @@ final class Board:NSView {
         let now=Date().timeIntervalSince1970
         let last=names.compactMap{(accounts[$0] as? Obj)?["at"] as? Double}.max() ?? 0
         box(0,0,panelWidth,panelHeight,0,.windowBackgroundColor)
-        label("订阅额度",20,14,19,.semibold)
-        let caption=failed ? "读取失败，显示上次快照" : busy ? "正在更新…" : last>0 ? "更新于 "+timeString(last,"HH:mm:ss")+" · 本地时间":"等待首次刷新"
+        label(tr("订阅额度"),20,14,19,.semibold)
+        let caption=failed ? tr("读取失败，显示上次快照") : busy ? tr("正在更新…") : last>0 ? tr("更新于 %@ · 本地时间",timeString(last,"HH:mm:ss")):tr("等待首次刷新")
         label(caption,115,21,11,.regular,failed ? .systemOrange:muted)
-        label("账号",21,55,11,.medium,muted)
-        label("5 小时剩余",141,55,11,.medium,muted)
-        label("7 天剩余",287,55,11,.medium,muted)
+        label(tr("账号"),21,55,11,.medium,muted)
+        label(tr("5 小时剩余"),141,55,11,.medium,muted)
+        label(tr("7 天剩余"),287,55,11,.medium,muted)
         for (i,name) in names.enumerated(){
             let acct=accounts[name] as? Obj ?? [:]
             let y=CGFloat(76+71*i)
@@ -103,30 +103,30 @@ final class Board:NSView {
             box(12,y,414,66,9,.controlBackgroundColor)
             box(23,y+18,7,7,3.5,color)
             label(name,36,y+10,15,.semibold)
-            let sub=old ? (ts>0 && now-ts<3600 ? "旧值 "+timeString(ts,"HH:mm") : "暂无有效数据") : ["Cage 默认账号","ChatGPT","Antigravity"][i]
+            let sub=old ? (ts>0 && now-ts<3600 ? tr("旧值 ")+timeString(ts,"HH:mm") : tr("暂无有效数据")) : [tr("Cage 默认账号"),"ChatGPT","Antigravity"][i]
             label(sub,36,y+36,11,.regular,old ? .systemOrange:muted)
             for (j,k) in ["short","week"].enumerated(){
                 let x=CGFloat(141+146*j)
                 guard now-ts<3600, let obj=acct[k] as? Obj, let used=obj["used"] as? Double, ((obj["reset"] as? Double) ?? now+1)>now else {
                     label("—",x,y+7,17,.medium,muted)
-                    label(failed || acct["error"] != nil ? "刷新失败":(accounts.isEmpty || busy ? "读取中":"未提供"),x,y+39,11,.regular,muted)
+                    label(failed || acct["error"] != nil ? tr("刷新失败"):(accounts.isEmpty || busy ? tr("读取中"):tr("未提供")),x,y+39,11,.regular,muted)
                     continue
                 }
                 let n=100-used
                 label(pc(n),x,y+5,17,.semibold,.labelColor,false,true)
-                label("已用 "+pc(used),x+121,y+11,10,.regular,muted,true,true)
+                label(tr("已用 ")+pc(used),x+121,y+11,10,.regular,muted,true,true)
                 box(x,y+31,121,4,2,.quaternaryLabelColor)
                 box(x,y+31,121*n/100,4,2,n<10 ? .systemRed:color)
-                let reset=(obj["reset"] as? Double).map{timeString($0,"M/d HH:mm")+" 重置"} ?? "重置时间未知"
+                let reset=(obj["reset"] as? Double).map{tr("%@ 重置",timeString($0,"M/d HH:mm"))} ?? tr("重置时间未知")
                 label(reset,x,y+40,11,.regular,muted)
             }
         }
         label("Agent Cast",20,304,15,.semibold)
-        label("近 7 天的子模型用量 · 含缓存",416,306,11,.regular,muted,true)
+        label(tr("近 7 天的子模型用量 · 含缓存"),416,306,11,.regular,muted,true)
         let cols:[CGFloat]=[273,407]
-        label("任务时间",24,335,11,.medium,muted)
+        label(tr("任务时间"),24,335,11,.medium,muted)
         label("Codex tokens",cols[0],335,11,.medium,muted,true)
-        label("Gemini 估算 tokens",cols[1],335,11,.medium,muted,true)
+        label(tr("Gemini 估算 tokens"),cols[1],335,11,.medium,muted,true)
         for (i,r) in rows.prefix(4).enumerated() {
             let y=CGFloat(358+i*23)
             if let date=r["date"] as? String, let t=r["time"] as? String {
@@ -134,12 +134,12 @@ final class Board:NSView {
             }
             for (j,k) in names.dropFirst().enumerated(){
                 let n=(r[k] as? [Int])?.first
-                label(n.map(integer) ?? (r.keys.contains(k) ? "未知":"—"),cols[j],y,12,.medium,.labelColor,true,true)
+                label(n.map(integer) ?? (r.keys.contains(k) ? tr("未知"):"—"),cols[j],y,12,.medium,.labelColor,true,true)
             }
         }
-        if rows.isEmpty {label("最近 7 天没有可用记录",24,375,12,.regular,muted)}
+        if rows.isEmpty {label(tr("最近 7 天没有可用记录"),24,375,12,.regular,muted)}
         box(21,452,396,1,0,.separatorColor)
-        label("共 "+String(rows.count)+" 轮",24,460,12,.medium)
+        label(tr("共 %@ 轮",String(rows.count)),24,460,12,.medium)
         for (j,k) in names.dropFirst().enumerated() {
             let numbers=rows.compactMap{($0[k] as? [Int])?.first}
             let partial=numbers.count<rows.filter{$0.keys.contains(k)}.count
@@ -162,10 +162,10 @@ final class Delegate:NSObject, NSApplicationDelegate {
         if CommandLine.arguments.contains("--render-handoff"){
             NSApp.appearance=NSAppearance(named:.aqua)
             let sample=CommandLine.arguments.contains("--sample")
-            var row:Obj=["projects":["协作项目"],"name":"协作项目","owner":"claude","healthy":true,"rev":"sample","initial":true,"modified":Date().timeIntervalSince1970]
+            var row:Obj=["projects":[tr("协作项目")],"name":tr("协作项目"),"owner":"claude","healthy":true,"rev":"sample","initial":true,"modified":Date().timeIntervalSince1970]
             if sample {
                 row["initial"]=false
-                row["body"]="目标：统计非空分数并保留零值\n完成：实现 summarize，增加缺失值测试\n验证：已有 8 项通过，空列表未测\n下一步：验证空列表并复核均值\n相关文件：scores.py、test_scores.py"
+                row["body"]=tr("目标：统计非空分数并保留零值\n完成：实现 summarize，增加缺失值测试\n验证：已有 8 项通过，空列表未测\n下一步：验证空列表并复核均值\n相关文件：scores.py、test_scores.py")
             }
             desk.display(row)
             desk.choose(desk.choices[1])
@@ -196,12 +196,12 @@ final class Delegate:NSObject, NSApplicationDelegate {
         controller.view=board
         popup.contentViewController=controller;popup.behavior = .transient
         if let b=item.button {
-            b.title=" 额度"
-            b.image=NSImage(systemSymbolName:"chart.bar.fill",accessibilityDescription:"三家额度")
+            b.title=tr(" 额度")
+            b.image=NSImage(systemSymbolName:"chart.bar.fill",accessibilityDescription:"Cast Meter")
             b.imagePosition = .imageLeading
             b.target=self;b.action = #selector(toggle)
             b.sendAction(on:[.leftMouseUp,.rightMouseUp])
-            b.toolTip="查看额度  ·  右键直接打开项目接手"
+            b.toolTip=tr("查看额度  ·  右键直接打开项目接手")
         }
         DistributedNotificationCenter.default().addObserver(self,selector:#selector(onHandoffRequest(_:)),name:Notification.Name("local.agentcast.showHandoff"),object:nil)
         if CommandLine.arguments.contains("--handoff"){openHandoff()}

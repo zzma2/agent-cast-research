@@ -62,8 +62,10 @@ Agent Cast 只发送确认过的任务文字，不自动上传项目。普通咨
 ```sh
 /usr/bin/python3 -I -B configure.py
 ./meter/build.sh
-open ./三家额度.app
+open "./Cast Meter.app"
 ```
+
+**Cast Meter** 启动时跟随 macOS 首选语言，中文偏好显示简体中文，英文偏好显示英文。更改语言后退出并重新打开即可。项目文件和已写的进度保留原文。[从旧版升级](docs/GUIDE.md#升级到按需协作)时，已启用的登录项需要更新路径。
 
 第一次运行如需访问文稿目录，请核对请求的应用及用途。应用在本机编译并临时签名，不能单独移走。桌面入口按参考安装路径查找 Cage.app、ChatGPT.app（Codex）和 Antigravity.app。桌面版本或安装路径不同可用「终端」模式。
 
@@ -90,7 +92,7 @@ open ./三家额度.app
 
 ```sh
 /usr/bin/python3 -I -B configure.py --onedrive
-open ./三家额度.app
+open "./Cast Meter.app"
 ```
 
 此后面板使用 **OneDrive / Documents / Research**。已有的一级项目直接从下拉框选择，点「接入项目」。使用 Claude 时再核对并登记该项目到本机 Cage。只需固定下载要使用的项目。原有本机目录不会自动上传。

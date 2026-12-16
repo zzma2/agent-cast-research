@@ -19,7 +19,7 @@ This macOS workflow was designed for researchers and developers in mainland Chin
 
 The plugin forwards approved task text. It does not upload the project. A consultation leaves project files alone. If you explicitly request a small code sample, Codex writes it in a separate directory for review.
 
-**To change who edits the files**, use Project Handoff (项目接手) in the menu bar. This also works when Claude runs out of quota. The next assistant can read the selected project folder. Save shared files there and allow one writer at a time. Chat history and attachments stay with the original client.
+**To change who edits the files**, use Project Handoff in the menu bar. This also works when Claude runs out of quota. The next assistant can read the selected project folder. Save shared files there and allow one writer at a time. Chat history and attachments stay with the original client.
 
 [Install](#install-on-macos) · [Native plugin](#connect-the-native-plugin) · [Project handoff](#hand-off-a-project) · [User guide](docs/GUIDE.en.md) · [Security](SECURITY.en.md) · [Credits](NOTICE.en.md)
 
@@ -62,10 +62,12 @@ For a short reply, one assistant may suffice. The handoff tool compares file met
 ```sh
 /usr/bin/python3 -I -B configure.py
 ./meter/build.sh
-open ./三家额度.app
+open "./Cast Meter.app"
 ```
 
-The menu bar app and project templates are in Chinese. This guide pairs English instructions with the labels you will see. Check the requesting app before granting Documents access. Keep the locally built, ad hoc signed app in the repository. Desktop mode expects Cage.app, ChatGPT.app (Codex) and Antigravity.app in `/Applications`. Try Terminal (终端) if your installation differs.
+**Cast Meter** uses the macOS language preference at launch. Chinese preferences use Simplified Chinese. English is the fallback. Quit and reopen after changing languages. Project templates and saved notes stay in their original language. If you used the old login item, [update its path](docs/GUIDE.en.md#upgrade-an-existing-installation).
+
+Check the requesting app before granting Documents access. Keep the locally built, ad hoc signed app in the repository. Desktop mode expects Cage.app, ChatGPT.app (Codex) and Antigravity.app in `/Applications`. Try Terminal if your installation differs.
 
 ### Connect the native plugin
 
@@ -88,22 +90,22 @@ Install the same version and sign in to the same OneDrive on each Mac. End activ
 
 ```sh
 /usr/bin/python3 -I -B configure.py --onedrive
-open ./三家额度.app
+open "./Cast Meter.app"
 ```
 
-Each top-level folder in **OneDrive / Documents / Research** becomes a project option. Select an existing folder and click 接入项目 (Connect project). Register just that folder with Cage when you need Claude. Pin the projects you use on each Mac. Local projects stay in their original location.
+Each top-level folder in **OneDrive / Documents / Research** becomes a project option. Select an existing folder and click Connect project. Register just that folder with Cage when you need Claude. Pin the projects you use on each Mac. Local projects stay in their original location.
 
 **End the handoff on the first Mac, wait for both copies to sync, then refresh on the second Mac.** Never edit offline on both machines. See [setup and limits](docs/GUIDE.en.md#project-folders-and-onedrive).
 
 ## Hand off a project
 
-1. Right-click 额度 (Quota) in the menu bar and click 新建项目 (New project). Choose 主持人 (Project lead). Claude is preselected every time. You can also choose a lead when connecting a OneDrive folder that has no handoff record.
-2. For a new Claude project, confirm registration of that folder with Cage. With Codex or Gemini, choose 只新建项目 (Create only). Open Cage later if needed. Click 打开目录 (Open folder) and add files in Finder.
+1. Right-click Quota in the menu bar and click New project. Choose Lead. Claude is preselected every time. You can also choose a lead when connecting a OneDrive folder that has no handoff record.
+2. For a new Claude project, confirm registration of that folder with Cage. With Codex or Gemini, choose Create only. Open Cage later if needed. Click Open folder and add files in Finder.
 3. Open the selected client, check the folder and send your instructions. The lead can change at any handoff. Choosing a lead sends no task.
 
 > Read the reviews and experiment log. For each concern, list the evidence, gaps and next step in PROGRESS.md. Hold off on training.
 
-If quota runs out, confirm the previous task stopped writing and click 结束桌面接手 (End desktop handoff). Review the file changes. Select Codex or Gemini, click 复制接手语 (Copy handoff prompt), open the correct project and send the prompt there. A desktop client may still show an older conversation.
+If quota runs out, confirm the previous task stopped writing and click End desktop handoff. Review the file changes. Select Codex or Gemini, click Copy handoff, open the correct project and send the prompt there. A desktop client may still show an older conversation.
 
 Opening or refreshing the panel compares names, sizes and timestamps. At handoff, `WRITER.md` lists up to five paths to check. `PROGRESS.md` holds the written goals and results. File changes cannot establish that tests passed, recover unsaved edits or confirm that a background job finished.
 

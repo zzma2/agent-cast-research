@@ -127,7 +127,7 @@ def inspect(name):
     return dict(name=name,owner=d['owner'],busy=busy or native is True,native=native is True,
         unknown=native is None,bound=bound,healthy=healthy,canBind=not d['registered'],
         session=session.get('id',''),warning=warning,phase=phase,who=session.get('who',info.get('who','')),error=info.get('error',''),at=info.get('at',0),
-        rev=p.revision(d,progress),body=base,memo=memo,
+        rev=p.revision(d,progress),body=base,memo=memo,auto=auto,autoInitial=initial,
         initial=initial and not auto,modified=0 if warning else int((folder/'PROGRESS.md').stat().st_mtime))
 
 def dispatch(req):

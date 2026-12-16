@@ -40,7 +40,7 @@ class Workflow(unittest.TestCase):
         self.assertEqual(script.read_text(),'local changes')
 
     def test_login_item(self):
-        app=self.temp/'三家额度.app'
+        app=self.temp/'Cast Meter.app'
         exe=app/'Contents/MacOS/CastMeter'
         exe.parent.mkdir(parents=True)
         exe.touch()
@@ -50,6 +50,15 @@ class Workflow(unittest.TestCase):
         item=plistlib.loads((self.temp/'Library/LaunchAgents'/configure.PLIST).read_bytes())
         self.assertEqual(item['ProgramArguments'],['/usr/bin/open','-g',str(app)])
         self.assertTrue(item['RunAtLoad'])
+        dest=self.temp/'Library/LaunchAgents'/configure.PLIST
+        item['ProgramArguments'][-1]=str(self.temp/'三家额度.app')
+        dest.write_bytes(plistlib.dumps(item,fmt=plistlib.FMT_BINARY))
+        configure.login_item(self.temp,self.temp)
+        self.assertEqual(plistlib.loads(dest.read_bytes())['ProgramArguments'][-1],str(app))
+        item['KeepAlive']=True
+        dest.write_bytes(plistlib.dumps(item))
+        with self.assertRaises(ValueError):configure.login_item(self.temp,self.temp)
+        self.assertEqual(plistlib.loads(dest.read_bytes()),item)
 
     def test_standalone_closed(self):
         with patch.object(team.shared,'ready',side_effect=team.shared.Stop('offline')),patch.object(team.subprocess,'run') as run:

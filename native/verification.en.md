@@ -6,6 +6,7 @@ The reference environment used Apple Silicon, Python 3.9 and Cage 0.2.6. Results
 
 | Area | What was checked and what remains open |
 |---|---|
+| Cast Meter 1.9 | Checked AppKit quota and handoff views using synthetic data. Tested default, English, both Chinese preferences and an unsupported language, including creation, connection and cancellation. Login migration tests cover the original item and a customized item. No real model calls. |
 | Meter 1.8 | A temporary AppKit window exercised all three lead choices for creation and first connection, the Claude default and cancellation. Offline tests simulated unavailable Cage, writer continuity on another Mac and terminal requests. No live model tasks were sent for this change. |
 | OneDrive | Synthetic files on a Mac tested real File Provider status, two local state directories, a single-project Cage mount, readback and revocation. Offline simulations used independent paths and directory identities. Sync latency between two physical computers remains untested. |
 | Quota interruptions | Synthetic files covered omitted progress updates, edits after an update, abnormal exits and consecutive handoffs. The summary should retain changes that still need checking. |

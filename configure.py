@@ -126,14 +126,30 @@ def install_plugin(root,home,*,upgrade=False):
 
 
 def login_item(root,home):
-    app=root/'三家额度.app'
+    app=root/'Cast Meter.app'
     if not (app/'Contents/MacOS/CastMeter').is_file():
-        raise ValueError("请先构建三家额度.app")
+        raise ValueError("请先构建 Cast Meter.app")
     folder=home/'Library/LaunchAgents'
     private_directory(folder)
     data=plistlib.loads((root/'meter'/PLIST).read_bytes())
+    dest=folder/PLIST
+    # Migrate only our exact legacy login item for this checkout.
+    old=dict(data,ProgramArguments=data['ProgramArguments'][:-1]+[str(root/'三家额度.app')])
     data['ProgramArguments'][-1]=str(app)
-    create_once(folder/PLIST,plistlib.dumps(data))
+    if dest.is_symlink():raise ValueError("拒绝修改登录项链接")
+    if dest.is_file():
+        before=dest.read_bytes()
+        try:existing=plistlib.loads(before)
+        except (plistlib.InvalidFileException,ValueError):raise ValueError("无法识别已有登录项，未修改")
+        if existing==data:return
+        if existing!=old:raise ValueError("已有自定义登录项，未修改")
+        with tempfile.NamedTemporaryFile(dir=folder,delete=False) as out:
+            out.write(plistlib.dumps(data))
+        try:
+            if dest.is_symlink() or dest.read_bytes()!=before:raise ValueError("登录项已改变，停止迁移")
+            os.replace(out.name,dest)
+        finally:Path(out.name).unlink(missing_ok=True)
+    else:create_once(dest,plistlib.dumps(data))
 
 
 def main():
