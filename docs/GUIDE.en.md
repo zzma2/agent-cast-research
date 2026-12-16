@@ -56,7 +56,7 @@ Open Claude Code inside Cage. Reconnect `computer` via `/mcp` or start a new ses
 
 > Ask Gemini to draft a reply from the approved results summary. Check every number against the table and flag claims that need qualifications.
 
-For real experiments use [desktop handoff](#desktop-handoff-and-files). See the [revision example](RESEARCH.en.md#revising-a-paper).
+For real experiments use [desktop handoff](#desktop-handoff-and-files). See [how to divide a revision](RESEARCH.en.md#revising-a-paper).
 
 The Claude Code tool is `mcp__computer__agent_cast`. Where available, type `/mcp__computer__agent-cast` followed by your request. In Claude Desktop look for Agent Cast under computer in the “/” or “+” menu. The entry point can differ by client.
 
@@ -84,7 +84,7 @@ Open `Cast Meter.app` and click Quota in the menu bar. With the optional login i
 
 Right-click Quota in the menu bar, select Quota → Project Handoff, or double-click [Handoff.command](../Handoff.command). Check the selected name. The picker remembers the last project. Initially it sorts local projects by registration file update time and synced projects by name.
 
-**New project.** Click New project, enter a name and choose Lead. Claude is selected each time. Create and add to Cage creates and registers that single new folder. With Codex or Gemini, Create only creates the project without Cage. For an existing [synced folder](#optional-handoff-between-macs), use Connect project. Register later if you need Claude. Local mode only permits registration of pristine templates.
+**New project.** Click New project, enter a name and choose Lead. Claude is selected each time. Create and add to Cage creates and registers that single new folder. With Codex or Gemini, Create only creates the project without Cage. For an existing [synced folder](#optional-handoff-between-macs), use Connect project. Synced projects can be registered later after review. In local mode, click **Add to Cage** before changing the template or adding files if you plan to use Claude later.
 
 The first lead is the initial writer. Choosing one sends no message and opens no model. You can switch writers later. Native Agent Cast requests still originate from Claude in Cage.
 
@@ -209,4 +209,4 @@ Run `/usr/bin/python3 -I -B tests/run.py` from the repository root for offline t
 
 - **Cast Meter.** Synthetic data was used to check both interface languages, lead selection and cancellation. Offline tests cover login item migration, file changes, quota interruptions and consecutive handoffs. Verify the actual folder after switching desktop clients.
 - **OneDrive.** Tests on one Mac covered sync status, a single-project mount, file readback and revocation. Two independent directories simulated a switch between machines. Sync latency between physical devices remains untested.
-- **Agent Cast.** The [offline example](RESEARCH.en.md#offline-rehearsal) checks local calculations. Live collaboration also requires signed-in clients with available quota. Network checks describe conditions at the time of inspection.
+- **Agent Cast.** Run `/usr/bin/python3 -I -B examples/research/analyze.py` from the repository root and compare with [the expected output](../examples/research/expected.json). This checks local calculations only. Live collaboration also requires signed-in clients with available quota. Network checks describe conditions at the time of inspection.

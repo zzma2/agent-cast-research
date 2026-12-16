@@ -1,6 +1,6 @@
 # Agent Cast Research
 
-[简体中文](README.md) · **English**　|　[Install](#install-on-macos) · [Project handoff](#hand-off-a-project) · [User guide](docs/GUIDE.en.md) · [Research examples](docs/RESEARCH.en.md)
+[简体中文](README.md) · **English**　|　[Install](#install-on-macos) · [Project handoff](#hand-off-a-project) · [User guide](docs/GUIDE.en.md) · [Research guide](docs/RESEARCH.en.md)
 
 **Coordinate work from Claude Code inside Cage. Ask Codex on your Mac to review code and Gemini to propose a design. Both replies come back to the same conversation.**
 
@@ -43,20 +43,59 @@ On your next turn, you can say “Ask only Gemini this time” or “Handle this
 
 ### Set up the clients
 
-1. Install Xcode Command Line Tools. Download and extract the repository to a permanent location outside cloud storage. In Terminal, change to the folder containing `configure.py`.
-2. Install and start [Cage](https://claude-cage.com/). Wait for the isolation checks to pass, then sign in to Claude Code inside Cage.
-3. On your Mac, install and sign in to [Codex CLI](https://developers.openai.com/codex/cli/) and [Antigravity CLI](https://antigravity.google/docs/cli/overview) for Gemini. Make sure Terminal can find `codex` and `agy`.
+For advice in a Claude chat, finish this section and connect the plugin below. Add [Cast Meter](#hand-off-a-project) when you want to check quota or give another assistant the project files to edit.
+
+**1. Prepare the Mac.** Run shell commands in **Terminal on your Mac**. Press ⌘ Space and search for Terminal. Check for [Apple’s Command Line Tools](https://developer.apple.com/documentation/xcode/installing-the-command-line-tools/).
+
+```sh
+xcode-select -p || xcode-select --install
+```
+
+If an installer opens, wait for it to finish. Running `xcode-select -p` again should print a directory.
+
+**2. Set up the three clients.** You need access to each service and available quota. Skip any clients you’ve already installed and signed in to.
+
+- **Claude**　On macOS 14 or later, install [Cage](https://claude-cage.com/) in Applications. The plugin requires Cage 0.2.0 or later. Follow the setup wizard, configure networking and start the environment. Once the isolation checks pass, open Claude Code **inside Cage** and sign in. Keep Cage unlocked and running. You can leave host mode off and keep Claude entirely inside Cage.
+- **Codex and Gemini**　On **the Mac**, follow the official instructions for [Codex CLI](https://developers.openai.com/codex/cli/) and [Antigravity CLI](https://antigravity.google/docs/getting-started/) (select CLI, command `agy`). You need both command-line tools even if you have the desktop apps. Open a new Terminal window. Run one line at a time, completing each sign-in when prompted.
+
+```sh
+command -v codex
+command -v agy
+codex login
+agy login
+```
+
+The first two lines should each print an executable path. If either is blank, check where the tool was installed. You can use its full path to sign in, for example `"$HOME/.local/bin/agy" login`, and supply that path during configuration.
+
+**3. Choose a permanent location.** On the GitHub repository page, click **Code → Download ZIP**. Extract it and rename the folder containing `configure.py` to `agent-cast-research`. In Finder, choose **Go → Home** and put the folder there, outside cloud storage. The plugin records this location. Keep the folder in place.
+
+```sh
+cd "$HOME/agent-cast-research" && ls configure.py
+```
+
+Continue when you see `configure.py`. If you chose a different location, type `cd ` with a trailing space, drag the extracted folder into Terminal and press Return. Whenever you open a new Terminal window for the commands below, enter this same directory first.
 
 ### Connect the native plugin
 
-Review the [permissions](native/agent-cast/plugin.json) and [source](native/agent-cast/server.py). For a first installation, run both commands from the repository root.
+Review the [permissions](native/agent-cast/plugin.json) and [source](native/agent-cast/server.py). In Mac Terminal, run the following lines one at a time. The first confirms local configuration (已准备派活和额度配置). The second confirms plugin installation (已写入本地插件). Resolve any error before continuing.
 
 ```sh
 /usr/bin/python3 -I -B configure.py
 /usr/bin/python3 -I -B configure.py --install-plugin
 ```
 
-Open **Plugins** in Cage, reload the plugins and check that Agent Cast is enabled. Start a new Claude Code conversation or reconnect `computer` through `/mcp`. Once you see `agent_cast`, try [one of the prompts above](#ask-in-the-claude-conversation).
+- If a client is missing, append `--agy "/actual/path/to/agy"` or `--codex "/actual/path/to/codex"` to the first line. Substitute the absolute path to the executable. Once it succeeds, run the second line.
+- If you see “请先初始化 Cage”, finish starting the environment in Cage and retry the second line. For an older plugin, follow the [upgrade instructions](docs/GUIDE.en.md#updates-and-maintenance).
+
+In **Cage → Plugins**, turn on plugins, reload them and check that Agent Cast is enabled. Open a fresh Claude Code session inside Cage. Enter `/mcp` and look for `agent_cast` and `agent_cast_result` under `computer`. If missing, reconnect `computer` or open a new Claude Code terminal.
+
+### Your first consultation
+
+Send this in **Claude Code inside Cage**. You can do this without a shared project. It uses Claude and Codex quota.
+
+> Use Agent Cast to ask Codex once. How can I rerun a script without overwriting the previous output? Give one suggestion and leave files untouched.
+
+Check the recipient and summary in Cage, then approve this request. **Look for a successful `agent_cast` call and a suggestion from Codex in the original chat.** If Claude answers on its own, check the tool connection. For `pending`, see the collection step below. To check Gemini separately, substitute Gemini for Codex in the prompt.
 
 ### Common tasks
 
@@ -68,7 +107,7 @@ Open **Plugins** in Cage, reload the plugins and check that Agent Cast is enable
 | Reduce prompts | Cage asks each time by default. Select **Plugins → Agent Cast → Permissions → Always allow** to skip prompts for routine consultations and retrieval. File generation, deep review and forced recalculation still require confirmation. [Permissions and limits](docs/GUIDE.en.md#plugin-permissions) |
 | Start a separate round with all three | Unlock Cage and double-click `Agent Cast.command` and enter a task. The launcher always asks both assistants. Claude plans and reviews the work. Look for `RESULT.md` in the run folder under `runs/`. [Launcher options](docs/GUIDE.en.md#standalone-mac-launcher) |
 
-The standalone launcher and Claude quota checks both require an empty, registered default Cage workspace at `~/.claude-cage-downloads`.
+**The standalone launcher and Claude quota checks** require an empty, registered default Cage workspace at `~/.claude-cage-downloads`. If either fails, check the default folder in Cage and move any downloads you want to keep to a safe location. Consultations in a Claude chat work without this empty folder.
 
 Claude stays inside Cage. Codex and Gemini use the Mac’s network and their own accounts. Share only material you may send to each service. Register only the project subfolder you need in Cage. [Security](SECURITY.en.md) · [Client paths and upgrades](docs/GUIDE.en.md#updates-and-maintenance)
 
@@ -77,20 +116,27 @@ Claude stays inside Cage. Codex and Gemini use the Mac’s network and their own
 Build **Cast Meter** from the repository root to check quota and switch writers. Leave the app there so it can find the scripts it uses.
 
 ```sh
-./meter/build.sh
-open "./Cast Meter.app"
+zsh meter/build.sh && open "./Cast Meter.app"
 ```
 
-**Click Quota in the menu bar to see usage. Right-click to open Project Handoff.** The upper panel shows remaining quota and reset times for each available five-hour or seven-day window. The lower panel shows Codex usage and Gemini estimates for Agent Cast requests over the last seven days. The screenshots use fictional data. Click either to enlarge it.
+The app opens in the menu bar without a main window. **Click Quota in the menu bar to see usage. Right-click to open Project Handoff.** The upper panel shows remaining quota and reset times for each available five-hour or seven-day window. The lower panel shows Codex usage and Gemini estimates for Agent Cast requests over the last seven days. The screenshots use fictional data. Click either to enlarge it.
 
 <p align="center">
   <a href="docs/images/quota-en.png"><img src="docs/images/quota-en.png" width="334" alt="Cast Meter showing five-hour and seven-day quota remaining, reset times and recent usage for the three assistants"></a>
   <a href="docs/images/handoff-en.png"><img src="docs/images/handoff-en.png" width="438" alt="Project Handoff showing progress and the next step for ScoreCheck, ready to pass from Claude to Codex"></a>
 </p>
 
-1. **Create a project and pick a lead.** Click **New project**. Claude is the default. You can also start with Codex or Gemini. Put shared files in the project folder. Chat attachments stay in the original client.
-2. **Save progress and stop editing.** Click **Copy wrap-up** and paste it into the outgoing chat to ask the assistant to update `PROGRESS.md`. Save the files and stop the task, then click **End desktop handoff** or exit the managed terminal.
-3. **Continue with the next assistant.** Choose the project, assistant and desktop or terminal mode. In a terminal, enter the task directly. On desktop, click **Copy handoff**, then **Hand to…**. Verify the folder in the new client before pasting and sending the prompt. [Desktop instructions](docs/GUIDE.en.md#desktop-handoff-and-files)
+### Open your first project and switch assistants
+
+1. **Create the project.** Right-click **Quota** to open **Project Handoff**. Click **New project** and enter a name. Choose one lead.
+   - **Claude (default)**　Click **Create and add to Cage**. If registration fails, unlock Cage, check isolation, refresh the panel, select the project you just created and click **Add to Cage**.
+   - **Codex or Gemini**　Click **Create only**. You can skip registration if you only use these two. If Claude will need access later, click **Add to Cage** before adding files or editing the template.
+2. **Check the scope.** In default local mode, automatic registration requires an untouched template. Registration gives Cage read and write access to the project. Register only the project folder. Keep its parent and the installation folder private.
+3. **Add shared files.** Click **Open folder**. Put your materials there and keep the generated rules and progress files intact. Start with a plain document. Symlinks and files such as `.env` block handoff. With the installation path above, the folder is `~/共享项目/<project name>`. The local list shows projects created through the handoff tool. Folders created separately in Claude and chat attachments stay outside it.
+4. **Start the lead.** Select the lead. If you only installed the CLIs, switch to **Terminal**, click **Open Claude** or the corresponding assistant, complete any first-run prompts and enter your task. Creating the project alone leaves the client closed.
+5. **Switch assistants.** Click **Copy wrap-up** and send the prompt in the original chat to update `PROGRESS.md`. Save the files, stop the task and exit the managed terminal or click **End desktop handoff**. Select the next assistant, click **Copy handoff**, then **Hand to…**. Confirm the folder, paste the prompt and send it. Ask the new assistant to read the progress note and state the next step before editing.
+
+**Prefer the desktop?** Choose **Desktop** in steps 4 and 5. For Claude, use Claude Desktop → Code inside Cage. On the Mac, the launcher looks for `/Applications/ChatGPT.app` (a supported build with Codex) and `/Applications/Antigravity.app`. Select and trust only the intended project folder. If your app name or build differs, switch to Terminal. [Desktop folders and attachments](docs/GUIDE.en.md#desktop-handoff-and-files)
 
 **If quota runs out mid-task**, stop editing, end the desktop handoff or exit the managed terminal, then click **Refresh**. The panel shows recent file changes alongside the last progress note so the next assistant knows what to check. Add a short next step if needed. No extra summary from Claude is required. Unsaved edits and chat history stay behind. [Recovering from a quota interruption](docs/GUIDE.en.md#when-quota-runs-out)
 

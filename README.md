@@ -1,6 +1,6 @@
 # Agent Cast Research
 
-**简体中文** · [English](README.en.md)　｜　[安装](#在-mac-上安装完整工作流) · [项目接手](#用菜单栏交接项目) · [操作手册](docs/GUIDE.md) · [科研示例](docs/RESEARCH.md)
+**简体中文** · [English](README.en.md)　｜　[安装](#在-mac-上安装完整工作流) · [项目接手](#用菜单栏交接项目) · [操作手册](docs/GUIDE.md) · [科研手册](docs/RESEARCH.md)
 
 **在 Cage 里用 Claude Code 统筹任务，按需请 Mac 上的 Codex 检查代码、Gemini 设计方案。在原对话里就能看到两家的建议。**
 
@@ -28,7 +28,7 @@
 
 > 我们的客户端遇到超时就重发请求。请 Codex 找出可能导致任务重复执行的情况，让 Gemini 独立设计防重复提交的方案。你比较两份意见，列出上线前要补的测试，先别改代码。
 
-随时可以改成「这次只问 Gemini」或「你自己做」。更多用法见[从读论文到写作](docs/RESEARCH.md#从当前任务开始)和[实验与返修](docs/RESEARCH.md#论文返修中的三家协作)。
+随时可以改成「这次只问 Gemini」或「你自己做」。更多用法见[从读论文到写作](docs/RESEARCH.md#从当前任务开始)和[论文返修](docs/RESEARCH.md#论文返修中的三家协作)。
 
 <picture>
   <source media="(max-width: 670px)" srcset="docs/workflow-mobile.svg">
@@ -43,20 +43,59 @@
 
 ### 准备客户端
 
-1. 安装 Xcode Command Line Tools。下载仓库并解压到云盘外的固定位置，在终端进入含有 `configure.py` 的目录。
-2. 安装并启动 [Cage](https://claude-cage.com/)，确认隔离检查通过，在 Cage 内登录 Claude Code。
-3. 在 Mac 本机安装并登录 [Codex CLI](https://developers.openai.com/codex/cli/) 和 [Antigravity CLI](https://antigravity.google/docs/cli/overview)（用于 Gemini）。确认终端能找到 `codex` 和 `agy`。
+只想在 Claude 对话里请另外两家帮忙，完成本节和下一节就能用。看额度或让另一家直接改项目文件时，再安装 [Cast Meter](#用菜单栏交接项目)。
+
+**1. 准备 Mac。** 以下命令都在 **Mac 自带的「终端」** 中运行。按 ⌘ 空格，搜索「终端」。先检查 [Apple 命令行工具](https://developer.apple.com/documentation/xcode/installing-the-command-line-tools/)。
+
+```sh
+xcode-select -p || xcode-select --install
+```
+
+如果弹出安装窗口，完成安装后再继续。重新运行 `xcode-select -p` 应显示工具目录。
+
+**2. 准备三个账号和客户端。** 需要相应服务的访问权限和可用额度。已经装好并登录的可以跳过。
+
+- **Claude**　在 macOS 14 或更高版本上，把 [Cage](https://claude-cage.com/)（插件要求 0.2.0 或更高版本）装到「应用程序」。按向导配置网络、启动环境，确认隔离检查通过，在 **Cage 内** 打开 Claude Code 并登录。保持 Cage 解锁、运行。无需在 Mac 本机运行 Claude 或打开 Cage 主机模式。
+- **Codex 和 Gemini**　在 **Mac 本机** 按官方指引安装 [Codex CLI](https://developers.openai.com/codex/cli/) 和 [Antigravity CLI](https://antigravity.google/docs/getting-started/)（选 CLI，命令名为 `agy`）。桌面应用不能代替这两个命令行工具。新开终端，逐行运行，每次按提示完成登录。
+
+```sh
+command -v codex
+command -v agy
+codex login
+agy login
+```
+
+前两行应各显示一个可执行文件路径。若其中一行没有输出，先检查安装位置。已知路径时，可用完整路径登录，例如 `"$HOME/.local/bin/agy" login`，下一步配置时也可指定路径。
+
+**3. 放好安装目录。** 在 GitHub 仓库首页点 **Code → Download ZIP**，解压后把含 `configure.py` 的文件夹改名为 `agent-cast-research`，用访达「前往 → 个人」把它放在个人目录下，避开云盘。插件会记住这个位置，安装后请保留原目录。
+
+```sh
+cd "$HOME/agent-cast-research" && ls configure.py
+```
+
+看到 `configure.py` 后继续。若放在别处，在终端输入 `cd `（末尾留空格），把解压后的文件夹拖进去，按回车。以后每次新开终端执行本页命令前，都先进入这个目录。
 
 ### 接入 Claude 原生对话
 
-首次安装前，查看[插件权限](native/agent-cast/plugin.json)和[源码](native/agent-cast/server.py)。在仓库根目录运行以下命令。
+先核对[插件权限](native/agent-cast/plugin.json)和[源码](native/agent-cast/server.py)。在 Mac 终端逐行执行。第一行会提示配置已准备好，第二行会提示插件已写入。任何一步报错都先停在该步。
 
 ```sh
 /usr/bin/python3 -I -B configure.py
 /usr/bin/python3 -I -B configure.py --install-plugin
 ```
 
-在 Cage 的「插件」页点「重新加载插件」，确认 Agent Cast 已启用。新开 Claude Code 对话，或在 `/mcp` 中重新连接 `computer`。看到 `agent_cast` 后，就能试试[上面的分工示例](#在-claude-里直接说你需要什么)。
+- 提示找不到客户端时，在第一行末尾加 `--agy "/实际路径/agy"` 或 `--codex "/实际路径/codex"`，换成对应可执行文件的绝对路径，再执行第二行。
+- 提示「请先初始化 Cage」时，回到 Cage 完成首次环境启动，再执行第二行。已有旧版插件请看[更新步骤](docs/GUIDE.md#更新和维护)。
+
+回到 **Cage → 插件**，打开插件总开关，点「重新加载插件」，确认 Agent Cast 已启用。新开 Cage 内的 Claude Code 对话，输入 `/mcp`，在 `computer` 下检查 `agent_cast` 和 `agent_cast_result`。看不到时，重新连接 `computer` 或新开一个 Claude Code 终端。
+
+### 第一次咨询
+
+在刚才的 **Claude Code 对话** 中发送下面这句话。无需创建共享项目。此操作会使用 Claude 和 Codex 的额度。
+
+> 请用 Agent Cast 只问 Codex 一次。脚本重跑时怎样避免覆盖上次的输出？只给一条建议，不读写文件。
+
+核对 Cage 弹窗中的接收方和摘要后允许本次调用。**看到 `agent_cast` 调用成功，且原对话收到 Codex 的建议**，就完成了第一次协作。若只看到 Claude 自己的回答，先检查工具连接。若出现 `pending`，按下表领取。想单独检查 Gemini，把请求中的 Codex 换成 Gemini 即可。
 
 ### 常用操作
 
@@ -66,9 +105,9 @@
 | 领取慢任务的回复 | 出现 `pending` 时，在原对话说「请领取刚才的结果」。`agent_cast_result` 凭码领取，不会再次请求 Codex 或 Gemini。领取码在当前插件进程内有效 15 分钟 |
 | 深入复核或生成小段源码 | 明确说「请深度分析」或「请 Codex 用 work 模式新建源码」。代码只写入独立的新目录，供你检查后采用 |
 | 减少弹窗 | 默认每次询问。可在 Cage 的「插件 → Agent Cast → 授权与权限」选「始终允许」。普通咨询和领取可免弹窗，生成源码、深度分析和强制重算仍单独确认。[授权与限额](docs/GUIDE.md#插件授权) |
-| 单独发起一轮三家协作 | 解锁 Cage 后双击 `Agent Cast.command` 并输入任务。独立启动器每次都会请两家参与，由 Claude 拆题和复核，结果保存在`runs/` 下本轮的 `RESULT.md`。[启动器用法](docs/GUIDE.md#备用入口--mac-独立启动器) |
+| 单独发起一轮三家协作 | 解锁 Cage 后双击 `Agent Cast.command` 并输入任务。独立启动器每次都会请两家参与，由 Claude 拆题和复核，结果保存在 `runs/` 下本轮的 `RESULT.md`。[启动器用法](docs/GUIDE.md#备用入口--mac-独立启动器) |
 
-独立启动器和 Claude 额度查询都需要 Cage 的默认工作目录 `~/.claude-cage-downloads` 已登记且为空。
+**独立启动器和 Claude 额度查询** 要求 Cage 已登记默认工作目录 `~/.claude-cage-downloads` 且目录为空。若失败，先核对 Cage 默认目录和下载内容，把要保留的文件妥善移走。原对话里的普通咨询无需这个空目录。
 
 Claude 留在 Cage 内。Codex 和 Gemini 通过 Mac 的网络和各自的账号访问服务。只发送获准分享的内容，只向 Cage 登记需要使用的项目子目录。[安全与隐私](SECURITY.md) · [客户端路径与升级](docs/GUIDE.md#更新和维护)
 
@@ -77,20 +116,27 @@ Claude 留在 Cage 内。Codex 和 Gemini 通过 Mac 的网络和各自的账号
 想查看额度或换人继续工作时，在仓库根目录构建 **Cast Meter**。应用依赖仓库里的脚本，构建后请留在原处。
 
 ```sh
-./meter/build.sh
-open "./Cast Meter.app"
+zsh meter/build.sh && open "./Cast Meter.app"
 ```
 
-**左键点菜单栏的「额度」看用量，右键打开「项目接手」。** 上半栏显示各家提供的 5 小时、7 天剩余额度和重置时间。下半栏列出近 7 天 Agent Cast 派活中的 Codex 用量和 Gemini 估算用量。截图使用虚构数据，点击可放大。
+启动后应用常驻菜单栏，没有独立主窗口。**左键点菜单栏的「额度」看用量，右键打开「项目接手」。** 上半栏显示各家提供的 5 小时、7 天剩余额度和重置时间。下半栏列出近 7 天 Agent Cast 派活中的 Codex 用量和 Gemini 估算用量。截图使用虚构数据，点击可放大。
 
 <p align="center">
   <a href="docs/images/quota-zh.png"><img src="docs/images/quota-zh.png" width="334" alt="中文额度面板，显示三家账号的 5 小时和 7 天剩余额度、重置时间及近 7 天用量"></a>
   <a href="docs/images/handoff-zh.png"><img src="docs/images/handoff-zh.png" width="438" alt="中文项目接手窗口，查看 ScoreCheck 进度和下一步，准备从 Claude 切换到 Codex"></a>
 </p>
 
-1. **建项目，选主持人。** 点「新建项目」，默认由 Claude 主持，也可选 Codex 或 Gemini。把共用文件直接放进项目目录。原聊天和临时附件不会随项目转交。
-2. **保存进度，停止写入。** 可点「复制收尾语」，粘贴到原对话，请它更新 `PROGRESS.md`。保存文件并停止原任务后，点「结束桌面接手」或退出接手终端。
-3. **换人继续。** 选项目和接手方，选择桌面端或终端。终端打开后可直接输入任务。使用桌面端时，点「复制接手语」，再点「交给…」，核对新客户端里的项目目录，粘贴并发送。[三家桌面端操作](docs/GUIDE.md#桌面接手和文件)
+### 第一次打开项目和换人
+
+1. **新建项目。** 右键点「额度」打开「项目接手」，点「新建项目」，填项目名。选择首任主持人，按下方对应的一项操作。
+   - **Claude（默认）**　点「新建并登记到 Cage」。若登记失败，先解锁 Cage、确认隔离检查通过，再刷新并选中刚建的项目，点「登记到 Cage」。
+   - **Codex 或 Gemini**　点「只新建项目」。只用这两家可以跳过登记。以后要让 Claude 接手，请在放文件或修改模板前点「登记到 Cage」。
+2. **确认共享范围。** 默认本地模式只允许自动登记未改动的空白模板。登记后 Cage 能读写该项目。只登记项目本身，请勿共享上级目录或安装目录。
+3. **放入文件。** 点「打开目录」，把需要共用的材料放进去，保留已有的规则和进度文件。先用一份普通文档试用，链接、`.env` 等文件会阻止接手。按上面的安装位置，项目在 `~/共享项目/项目名`。本地列表只显示通过接手工具新建的项目。在 Claude 里单独建的目录和聊天附件不会自动加入。
+4. **启动第一位助手。** 选中主持人。只装了命令行工具时，切到「终端」，点「打开 Claude」或对应助手，按客户端提示完成首次确认，再输入任务。新建项目本身不会启动对话。
+5. **交给下一位。** 点「复制收尾语」，发到原对话，请它更新 `PROGRESS.md`。保存并停止原任务，退出接手终端或点「结束桌面接手」。选下一位，点「复制接手语」和「交给…」。核对项目目录，再粘贴发送。请它先读进度、复述下一步，确认项目无误后再修改文件。
+
+**想用桌面端？** 第 4、5 步可选「桌面端」。Claude 需要 Cage 内的 Claude Desktop → Code。Mac 上的启动器分别查找 `/Applications/ChatGPT.app`（带 Codex 的受支持版本）和 `/Applications/Antigravity.app`。首次打开时仅选择并信任当前项目文件夹。应用名称或版本不匹配时可改用终端。[桌面端选目录和附件](docs/GUIDE.md#桌面接手和文件)
 
 **如果额度突然用完**，先停止写入，结束桌面接手或退出接手终端，再点「刷新」。面板会列出已保存的进度和近期文件变动，提示接手方从哪里查起。必要时补一句下一步即可，不用再请 Claude 总结。未保存的修改和聊天记录不会转交。[断额接手](docs/GUIDE.md#claude-额度突然用完)
 

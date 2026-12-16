@@ -1,113 +1,43 @@
-# Research examples
+# Research guide
 
-[简体中文](RESEARCH.md) · **English** · [Home](../README.en.md) · [User guide](GUIDE.en.md)
+[简体中文](RESEARCH.md) · **English** · [Installation and first consultation](../README.en.md#install-on-macos) · [Project handoff](../README.en.md#hand-off-a-project)
 
 ## Start with the task at hand
 
-Pick any useful step. You can combine tasks and change assignments in the conversation.
+Put the papers, drafts or experiment records you need in the project folder and open that project. Pick or combine the requests below in your current client. For a second opinion, name an assistant in Claude Code inside Cage or let Claude decide who can help.
 
-> Read both papers and compare their metrics. Ask Codex to verify only the calculations. Wait for that check before drafting the results section. Meanwhile, ask Gemini for a different control design. Write the lab meeting announcement yourself.
+| Task | Try asking |
+|---|---|
+| Decide whether to read a paper closely | I want to know if this method fits my problem. Pick the figure or table I should read first, explain how it supports the main claim and identify the assumptions I would need to meet. |
+| Find and organize papers | Start with the papers I marked. Find work that supports or challenges the same claim. Record search queries, sources and verifiable links. Flag abstracts you couldn’t check against the full text. Group by research question and merge versions of the same work. |
+| Find a research question | Where do these papers seem to disagree? Check the terminology, data and evaluation methods first. If a disagreement remains, propose a feasible experiment that would distinguish the two explanations. |
+| Choose the next experiment | What explanations have our results already ruled out? Recommend the most informative control within my time and compute budget. Which outcome should change my mind? |
+| Reproduce a result | Reconstruct the command from the saved configuration and logs. Find the first divergence and reproduce it with a minimal input. Preserve the original outputs and tell me what’s missing before we decide to rerun. |
+| Prepare a figure or talk | What comparison should the reader see? State it in one sentence, choose a chart and label the units and uncertainty. Trace each series to its results file and leave instructions for regenerating the figure. |
+| Revise a paper | Find the weakest claim in the Results section. Point to the relevant figure and source record, suggest wording the evidence supports and tell me what would justify the original wording. |
 
-If the numbers cannot be verified, flag the missing evidence and continue with the design and announcement. At handoff, record what is done, what is blocked and the next action for each item.
-
-| Stage | One way to divide the work | What to retain |
-|---|---|---|
-| Close reading | Claude summarizes contributions and limits. Codex checks algorithms as needed. | Notes, page or figure references and gaps between claims and evidence |
-| Search and organize | Have a search-capable assistant find originals. Ask for a second check as needed. | Queries, dates, sources, inclusion decisions, versions and an evidence table |
-| Ideas and design | Claude integrates proposals, Gemini suggests alternatives and Codex tests feasibility. | Closest prior work, a falsifiable hypothesis, a low-cost test and stopping criteria |
-| Development and experiments | Agree on budget and acceptance criteria, then let Codex implement. | Scripts, data versions, settings, seeds, job IDs, failures and successes |
-| Verification and figures | Codex checks leakage and anomalies. Claude verifies and plots. | Reproducible tables, uncertainty, error analysis and plot scripts |
-| Writing and revision | Gemini can draft, Claude reviews and Codex checks numbers if needed. | Evidence for each claim, citations, replies and unresolved questions |
-
-### Optional example using public medical literature
-
-Could a world model that predicts the next evidence gap improve an assistant’s evidence coverage under a fixed search budget? Start with published papers and synthetic queries. Keep patient records out of the shared folder.
-
-1. Ask a search-capable assistant to find prior work on medical literature agents and world-model planning. Record queries, sources, dates and links. Mark unavailable full texts. If search is unavailable, request search strings only. Check the original pages.
-2. Identify contradictions and untested failure cases. Request two falsifiable hypotheses, the closest papers and objections. Mark novelty as unverified until checked.
-3. Separate LLM attribution and abstention, agent tool use and error recovery, and world-model transition prediction and multistep error. Compare no planning, rule-based planning and predictive planning at the same budget. Freeze the corpus, questions and scoring rules. Define what would refute the hypothesis.
-4. Hand off to Codex for small synthetic tests of repeated queries, contradictory evidence, empty results and exhausted budgets. Check relevant train/test overlap by subject, time, source and paper. Confirm permission and resources before remote or large jobs.
-5. Compare evidence coverage, incorrect citations, cost and failure traces under equal budgets. Verify examples and scores before plotting. Simulation alone cannot establish clinical performance.
-
-Record verified findings, relative paths, uncertainties and next steps. An evidence table might include paper ID, version, task, split, baseline, metric, finding, limitation, source location and verification status. A run table might include run ID, data version, method, parameters, seed, budget, metric, duration, status and log path. Check both before repeating work.
-
-## Sharing a research project
-
-Choose the first lead when creating a project. Claude is the default. Codex and Gemini can start without registering with Cage. Add files in Finder. Keep restricted data in its approved environment.
-
-| Optional folder | Contents | Checks |
-|---|---|---|
-| `raw/` | Permitted input copies | Record origin, version and checksum. Keep originals separately. |
-| `analysis/` | Preprocessing and statistics | Commands, dependencies, seeds and exclusions |
-| `results/` | Tables and figures | Trace outputs to inputs and mark unchecked results. |
-| `paper/` | Drafts and references | Check sources, pages and DOIs. Mark missing citations. |
-| `资料/` | Documents, spreadsheets or images | Check location tags, author metadata and hidden sheets. |
-
-Folder names confer no write protection. Review generated code and reproduce results under controlled conditions. Agreement among assistants cannot substitute for original evidence.
+Run literature searches in a client with access to the web or the relevant databases. When full text is unavailable, keep the search query and flag the source for follow-up. A routine Agent Cast consultation sends a brief. To read full papers, run scripts or save edits, open the project with the assistant doing that work.
 
 ## Revising a paper
 
-In this example, a reviewer of a paper about a literature search assistant wants to isolate the effect of reranking. The release team needs to choose a version. Send these prompts one stage at a time. All figures in the example are fictional. Use your logs for real decisions.
+A reviewer may question the design, implementation and wording in the same comment. Give Claude the comment and relevant passages, then set the scope.
 
-### Plan the comparison
+> Match each comment to a claim in the paper. Where existing evidence answers the concern, cite the passage and suggest a revision. Where evidence is missing, explain the gap and wait for my approval before running experiments.
 
-Paste both paragraphs into Claude Code inside Cage. No files are required. For your own project, include only the scoring logic and conditions you are authorized to share.
+Add a request in the same conversation when you need it.
 
-> The old search assistant retrieved 20 papers without reranking. It answered 82 of 100 questions correctly with no timeouts. The new version retrieves 40 papers and reranks them. On the same questions, it got 72 right, 8 wrong and timed out on 20. The script drops timeouts before calculating accuracy. Our release metric is the fraction of all questions answered correctly within 30 seconds.
->
-> Use Agent Cast to ask Codex to check what happens when the scorer drops timeouts and propose a regression test for the denominator. Ask Gemini for two controls that separate candidate count from reranking. Check whether we can reuse the two existing runs. Give me the plan first. Don’t edit files or run the experiment.
+- **Study design**　Ask Gemini to review a brief description of the question and existing controls. Which alternative explanation remains? Recommend one change that would best distinguish the explanations.
+- **Implementation**　Ask Codex to compare the method description with relevant pseudocode. Identify discrepancies that could affect the conclusion and suggest a test to expose them. For a repository inspection or a test run, use Project Handoff to switch to Codex.
+- **Submission**　Ask Claude to check the saved results against the text and captions and map each response to the change in the manuscript. If Gemini polishes the prose, preserve every qualification. Keep unfinished experiments on the to-do list.
 
-**Check the plan.** Use one question ID as the unit of analysis. Decide in advance how to count late and missing responses. Use the same questions, corpus version, model, hardware and timing rules in all four conditions. If the original runs differ on any of these, flag the mismatch and revisit the budget.
+The current assistant can handle wording changes alone. Share just the excerpt needed for a second opinion and reuse findings you already have.
 
-### Run and check the experiment
+## Switching assistants or running out of quota
 
-To run the experiment, start with a project that contains the code and data. Ask Claude to record the approved plan in `PROGRESS.md`, save and stop editing. Use [Project Handoff](GUIDE.en.md#desktop-handoff-and-files) to let Codex open the same folder. Verify the folder, paste the handoff and add the following request.
+When possible, click **Copy wrap-up** and send the prompt to update `PROGRESS.md`. Leave a line per open task with **the verified finding, relative evidence path, open question and next step**. Include the job ID for remote runs.
 
-> Start with the full question list. Join the evaluation logs by question ID and check for duplicates, missing records and timeouts. Add a regression test where 72 correct, 8 wrong and 20 timeouts out of 100 questions give 72% correct within the deadline. Once it passes, run only the two controls, 20 papers with reranking and 40 without it. Save per-question status, timing and configuration in results/runs.csv. Record the reproduction command and any anomalies.
+If quota runs out first, save your files, stop edits, end the desktop handoff or exit the managed terminal, and refresh the panel. Select the next assistant, copy the handoff prompt, open the same folder and send it. You can add this request.
 
-**Check the results.** Every configuration should cover the same questions. Count each question once under a predefined rule. A missing log entry could indicate a logging failure. Investigate ambiguous cases before reporting results. Record remote job IDs to avoid duplicate submissions after a handoff.
+> Read the progress note and recent changes. Identify what is complete and what still needs checking. Inspect existing outputs and active jobs before submitting any more experiments.
 
-### Design the figure
-
-Once Codex saves and stops, return the project to Claude.
-
-> Check results/runs.csv against the logs. On the horizontal axis, label the two positions “Without reranking” and “With reranking”. Plot the fraction of all questions answered correctly within 30 seconds on the vertical axis. Draw separate lines for 20 and 40 candidates. Show counts of correct answers, incorrect answers and timeouts for each configuration alongside the plot. Save the plotting script. Flag missing data.
-
-**Check the figure.** Suppose the two extra runs yield 86 correct answers with 20 candidates and reranking, and 80 with 40 candidates and no reranking. Reranking then changes the score by 86 − 82 = +4 percentage points with 20 candidates and 72 − 80 = −8 points with 40 candidates. The direction reverses. Aggregate scores alone cannot show individual response times or locate the bottleneck.
-
-### Draft and verify the response
-
-Give Gemini a verified summary. Have Claude check the draft against the original records.
-
-> Ask Gemini to draft a reviewer response explaining the excluded timeouts, the corrected metric and the results by candidate count. Verify each number and figure reference, then save the response in paper/response.md. Write a separate merge recommendation for the developers, including outstanding latency checks and the conditions for a fresh evaluation.
-
-**Before submission**, limit the paper’s claims to the evidence from this test set. Set release criteria, including a separate evaluation set, a timeout threshold and a resource budget, before retesting.
-
-## Offline rehearsal
-
-From the repository root, compare the output with [expected.json](../examples/research/expected.json), including the input SHA-256.
-
-```sh
-/usr/bin/python3 -I -B examples/research/analyze.py
-```
-
-In the [input](../examples/research/scores.csv), B is blank and D is zero. The valid values are 0.80, 0.90 and 0. The mean is 1.70 ÷ 3 = **0.5667**. This checks missing and zero handling only. The script rejects duplicate IDs, no usable observations and nonfinite values. Plan the missing-data strategy separately for real research.
-
-For a handoff rehearsal, put the example CSV in an empty project and have another assistant check the calculation.
-
-## If quota runs out
-
-Stop edits, end the desktop handoff or refresh an unclaimed project. Compare the last written note with the change list and add a missing goal if needed. Pick Codex or Gemini, copy the prompt, click Hand to… and send it in a fresh conversation in the correct folder.
-
-If an analysis script changed and new results appeared, check completeness and sample size before rerunning. Timestamps alone say little about correctness. Chat-only instructions, unsaved changes and remote files do not transfer automatically.
-
-## More prompts
-
-| Task | Request |
-|---|---|
-| Literature check | For each claim, give the source, page or figure, design and limitations. List unavailable full texts separately. |
-| Methods | Ask only Gemini to review eligibility, confounding, missingness and multiple comparisons. Identify one sensitivity analysis most likely to change the conclusion. |
-| Code | Ask only Codex to check leakage, units, denominators and seeds. Show a minimal reproduction before editing data. |
-| Writing | Revise the results against the reproduced table, checking values and confidence intervals. Keep associations distinct from causal claims. |
-
-For remote work, reconnect to the same server and directory with [VS Code Remote-SSH](https://code.visualstudio.com/docs/remote/ssh). Record relative paths, job IDs and checked outputs. Check running jobs before resubmitting. Limit what desktop-control can see and keep Claude’s network activity inside Cage.
+The panel identifies changed files. Check the logs and outputs to establish whether a run succeeded. For [VS Code Remote-SSH](https://code.visualstudio.com/docs/remote/ssh), reconnect to the same server and working directory. The local handoff does not transfer remote files or job status.
