@@ -20,7 +20,7 @@ Put the papers, drafts or experiment records you need in the project folder and 
 
 ## Revising a paper
 
-Continue with the [experiment from the README](../README.en.md#who-does-what). A reviewer asks “Does the new method still help with the original preprocessing pipeline?” If the table already answers the question, the current assistant can cite it directly. Bring in the other two models when the scripts, results and text all need checking.
+Continue with the [practice project from the README](../README.en.md#your-first-edit-in-a-copy). A reviewer asks “Does the new method still help with the original preprocessing pipeline?” If the table already answers the question, the current assistant can cite it directly. Bring in the other two models when the scripts, results and text all need checking.
 
 **Check the evidence first.** Open the project in Claude Code inside Cage. Substitute your own filenames below.
 

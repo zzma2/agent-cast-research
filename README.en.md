@@ -4,7 +4,7 @@
 
 **Bring Claude, GPT and Gemini into one conversation for research and development.**
 
-Agent Cast Research is a macOS workflow built for researchers and developers in China. Open **Claude Code** inside [Cage](https://claude-cage.com/). Claude can delegate to **Codex** and **Antigravity** on your Mac. Code changes, test results and writing suggestions come back to the same chat, so you only have to explain the project once.
+Agent Cast Research is a macOS workflow built for researchers and developers in China. Talk to Claude in **Claude Code** inside [Cage](https://claude-cage.com/). Claude can delegate to GPT via **Codex** and Gemini via **Antigravity** on your Mac. Code changes, test results and writing suggestions come back to the same chat, so you only have to explain the project once.
 
 **You decide when to collaborate.** Claude handles everyday requests on its own. Invite one or both other models, then let Claude divide the work or assign roles yourself. Start with the **Agent Cast** plugin. The **Cast Meter** menu bar app is optional.
 
@@ -12,40 +12,23 @@ Agent Cast Research is a macOS workflow built for researchers and developers in 
 
 ## Who does what
 
-### Research · Did the new method really improve your score by six points?
+These examples draw on [Khazix’s approach](https://x.com/Khazix0918/status/2124680457623425334). You can start at any point in a project and change roles as you go.
 
-You try a method from a paper and your score rises from 70 to 76. While preparing a lab meeting slide, you realize the preprocessing pipeline changed too. You can afford two more runs. Try asking in Claude Code.
+### Research · From an idea to a paper
 
-> Bring in GPT and Gemini and divide the work. How can we separate the effect of the method from the effect of preprocessing with just two more runs? Use independent project copies to prepare a reproducible script, a draft figure for the lab meeting and a results paragraph for the paper. Wait before launching the full experiments.
+> I have an early idea and some notes on the literature. Bring in GPT and Gemini and coordinate the work. Which open questions are worth pursuing? What would count as convincing evidence?
 
-Here’s one way to split the work, inspired by [Khazix’s guide](https://x.com/Khazix0918/status/2124680457623425334). The roles can change with the task.
+**Gemini** identifies disagreements in the literature and proposes competing explanations. **Claude** helps you choose a research question and design an experiment to distinguish between them. **GPT** reproduces the baseline, writes the experiment scripts and checks that the comparison is fair.
 
-| Model | Application | What each contributes |
-|---|---|---|
-| **Claude** | Claude Code in Cage | **Planning, review and visualization.** Define the comparisons, check the implementation against the design and sketch a figure grouped by preprocessing pipeline |
-| **GPT** | Codex on the Mac | **Implementation, debugging and testing.** Compare the scripts, check data splits, random seeds and metrics, add the missing combinations and test on a small sample |
-| **Gemini** | Antigravity on the Mac | **Experimental design and writing.** Propose running each method with the other pipeline, challenge the original claim and draft wording for different outcomes |
+What if the results contradict your prediction? GPT can check the code while Gemini challenges the assumptions as a reviewer would. Claude weighs the evidence with you. Is another experiment warranted, or does the claim need revising? As you write, Claude designs the figures, Gemini drafts the text and GPT checks the numbers against the experiment logs.
 
-GPT and Gemini each work in a separate copy. Claude checks the changes against the original, resolves conflicts, verifies the combined version and merges as requested. You can review the plan before committing to the runs.
+### Software development · From a product idea to launch
 
-Suppose you get these fictional results. Higher scores are better.
+> I want to turn this idea into a product people can try. Bring in GPT and Gemini and divide the work. Let's figure out what users need most and build the first version together.
 
-| Preprocessing | Original method | New method | Difference within pipeline |
-|---|---:|---:|---:|
-| Original | 70 | **71** (additional run) | +1 |
-| New | **75** (additional run) | 76 | +1 |
+**Gemini** maps out what users need and how they'll get it done. **Claude** sketches the interface and designs the architecture. **GPT** builds the core features, writes tests and checks edge cases.
 
-The slide can show the two comparisons side by side. The paper can say “The new method scored one point higher under each preprocessing pipeline.” The original six-point gap combined two changes. Repeated runs would tell you how consistent the difference is.
-
-### Software development · What happens if you import the same CSV twice?
-
-> Add CSV import to this app. Let users match columns to fields and preview which rows will be skipped and why. Split the work between GPT and Gemini, each in a separate project copy. Test with fictional data and show me the proposed changes before applying them.
-
-- **Claude** designs the preview and sets the rules. IDs are required, and only the first record for each ID is kept.
-- **GPT** implements CSV parsing, validation and duplicate detection, then writes automated tests for missing IDs and repeat imports.
-- **Gemini** designs the field mapping screen and distinguishes rows users can skip (“ID already exists”) from rows they can fix (“Enter the missing ID”).
-
-Claude combines the changes and checks the preview against what the app saves. Two test rows share the ID `A01` and a third has no ID. With an empty table, the first import should **add one record and skip two**. Repeating it should **add none**.
+If the tests pass but users still can't finish the task, share their feedback in the same chat. Gemini can spot confusing steps and labels while GPT tries to reproduce the problem. Claude can then refine the interface, integrate the changes and help you decide whether to ship.
 
 ### Three ways to work together
 
@@ -119,11 +102,11 @@ If prompted, check the recipient and brief before allowing the call. **Look for 
 
 ### Your first edit in a copy
 
-Try the lab meeting example in `CastPractice`. If you want menu bar handoff, you can [create a project in Cast Meter](#open-your-first-project-and-switch-assistants) with Claude Code as the lead app instead. The exercise uses fictional scores and requires no model training.
+Use the empty `CastPractice` project or [create a project in Cast Meter](#open-your-first-project-and-switch-assistants) with Claude Code as the lead app. In this exercise, a score goes from 70 to 76 after both the method and the preprocessing pipeline change. Use fictional results to check how much the method alone accounts for. No training is required.
 
 1. **Prepare a file.** In the empty project, tell Claude “On your own, create `results.md` with two columns, original method and new method. The scores are 70 and 71 with the original preprocessing pipeline, 75 and 76 with the new one. Higher is better.” Each copy needs at least one eligible file.
 2. **Delegate in the same chat.** “Give GPT and Gemini separate full copies. Have GPT create and run `compare.py` to calculate the score gain within each row. Have Gemini add a results paragraph and figure caption to `results.md`. Check both edits and show me the proposed merge. Leave the originals untouched for now.”
-3. **Check before applying.** Both differences should be +1. Check that the script ran and the text explains what the six-point and one-point differences mean. When satisfied, say “Verify the combined version and apply it if the checks pass.” Look for `compare.py` and the updated `results.md` in your project.
+3. **Check before applying.** Check that the script ran and the text distinguishes the six-point gain when both factors changed from the +1 gain within each pipeline. When satisfied, say “Verify the combined version and apply it if the checks pass.” Look for `compare.py` and the updated `results.md` in your project.
 
 `./` selects eligible source files and documents in the project. To share less, name a folder such as `src/` or a file such as `results.md`. Copies exclude PDFs, CSVs, hidden items and common data directories. Links, cloud placeholders and sensitive content can stop a request. The shared input snapshot has a 128 MiB limit. [File selection, conflicts and checks](docs/GUIDE.en.md#independent-project-copies)
 
