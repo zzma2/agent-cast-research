@@ -1,10 +1,10 @@
 # Agent Cast Research
 
+**一个项目，一段对话，集三家之长。**
+
+连接 [Cage](https://claude-cage.com/) 内的 **Claude Code** 与 Mac 上的 **Codex**（GPT）和 **Antigravity**（Gemini），让三家模型一起做研究、写代码。
+
 **简体中文** · [English](README.en.md)　｜　[安装](#在-mac-上安装完整工作流) · [第一次协作](#第一次咨询) · [怎么提问](#常用操作) · [Cast Meter](#用菜单栏交接项目) · [常见问题](#常见问题)
-
-**在同一个对话里，让 Claude、GPT 和 Gemini 一起做研究、写代码。**
-
-Agent Cast Research 将 [Cage](https://claude-cage.com/) 内的 **Claude Code** 与 Mac 本机的 **Codex**（GPT）、**Antigravity**（Gemini）连接起来。
 
 ![戴眼镜的狐狸用放大镜核对实验记录，身旁的小猫检查代码，猫头鹰举起一张对比图。](docs/images/collaboration.jpg)
 
@@ -29,8 +29,6 @@ Claude、GPT 和 Gemini 各有所长。用得越多，我们越希望能在同�
 借鉴[数字生命卡兹克的 Agent Cast 协作思路](https://x.com/Khazix0918/status/2124680457623425334)，我们把任务编排交给 Claude Code。Cage 将 Claude Code 隔离在虚拟机中，网络可以单独配置。Codex 和 Antigravity 则沿用 Mac 上的账号和网络。**Agent Cast** 插件在两边传递任务和结果。
 
 平时你可以只用 Claude。需要协作时，在原生对话里说出目标，自己指定分工，或让 Claude 协调 GPT 和 Gemini 并行工作、交叉验证，把结果汇总到原对话。即使一家额度用完，你也可以通过菜单栏应用 **Cast Meter** 让另一家接手项目。
-
-**一个项目，一段对话，集三家之长。**
 
 ## 三家怎样分工
 
