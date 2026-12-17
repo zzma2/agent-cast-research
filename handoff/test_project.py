@@ -59,6 +59,18 @@ class Projects(unittest.TestCase):
             f,d=p.load(self.name)
             self.assertEqual(d['owner'],who)
             self.assertEqual(p.check(f,d),p.TEMPLATES['PROGRESS.md'])
+    def test_handoff_labels_keep_existing_writer_format(self):
+        for who,client,writer in [('claude','Claude Code','Claude'),('codex','Codex','Codex'),
+                                  ('gemini','Antigravity','Gemini')]:
+            p.switch(self.f,self.d,who)
+            self.assertEqual((self.f/'WRITER.md').read_text().splitlines()[0],'当前写入者：'+writer)
+            self.assertEqual(p.load(self.name)[1]['owner'],who)
+            with patch('builtins.input',side_effect=['1','']),contextlib.redirect_stdout(io.StringIO()) as out:
+                p.menu()
+            self.assertIn('当前写入者 '+client,out.getvalue())
+            self.assertIn('Antigravity',out.getvalue())
+            self.assertIn('Claude Code',out.getvalue())
+
     def test_rollback(self):
         with patch.object(p,'persist',side_effect=OSError):
             with self.assertRaises(OSError):p.switch(self.f,self.d,'codex')

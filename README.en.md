@@ -1,6 +1,6 @@
 # Agent Cast Research
 
-[简体中文](README.md) · **English**　|　[Install](#install-on-macos) · [First request](#your-first-consultation) · [What to ask](#common-tasks) · [Cast Meter](#hand-off-a-project) · [Updates and troubleshooting](#updates-and-troubleshooting)
+[简体中文](README.md) · **English**　|　[Install](#install-on-macos) · [First request](#your-first-consultation) · [What to ask](#common-tasks) · [Cast Meter](#hand-off-a-project) · [Troubleshooting](#troubleshooting)
 
 **Bring Claude, GPT and Gemini into one conversation for research and development.**
 
@@ -54,7 +54,7 @@ The slide can show the two comparisons side by side. The paper can say “The ne
 
 ## Install on macOS
 
-Already installed? See [updates and troubleshooting](#updates-and-troubleshooting). You need macOS 14 or later and access to all three services with available quota. Run the commands below **in Terminal on your Mac**. Press ⌘ Space and search for Terminal. Run one line at a time and stop if it fails.
+You need macOS 14 or later and access to all three services with available quota. Run the commands below **in Terminal on your Mac**. Press ⌘ Space and search for Terminal. Run one line at a time and stop if it fails.
 
 ### Set up the clients
 
@@ -113,7 +113,7 @@ If prompted, check the recipient and brief before allowing the call. **Look for 
 
 ### Your first edit in a copy
 
-Try the lab meeting example in `CastPractice`. If you want menu bar handoff, you can [create a project in Cast Meter](#open-your-first-project-and-switch-assistants) with Claude as lead instead. The exercise uses fictional scores and requires no model training.
+Try the lab meeting example in `CastPractice`. If you want menu bar handoff, you can [create a project in Cast Meter](#open-your-first-project-and-switch-assistants) with Claude Code as the lead app instead. The exercise uses fictional scores and requires no model training.
 
 1. **Prepare a file.** In the empty project, tell Claude “On your own, create `results.md` with two columns, original method and new method. The scores are 70 and 71 with the original preprocessing pipeline, 75 and 76 with the new one. Higher is better.” Each copy needs at least one eligible file.
 2. **Delegate in the same chat.** “Give GPT and Gemini separate full copies. Have GPT create and run `compare.py` to calculate the score gain within each row. Have Gemini add a results paragraph and figure caption to `results.md`. Check both edits and show me the proposed merge. Leave the originals untouched for now.”
@@ -150,21 +150,23 @@ zsh meter/build.sh && open "./Cast Meter.app"
 
 To launch it at login, run `/usr/bin/python3 -I -B configure.py --login-item`.
 
-- **Click Quota** in the menu bar to see quotas, reset times, live activity and seven days of assistant usage. The open panel reads local progress every second without spending tokens. Click a run ID to switch runs. “Results delivered” means Claude has the results. Check the chat for the final merge. [Live activity](docs/GUIDE.en.md#live-activity) · [Understanding quota estimates](docs/GUIDE.en.md#check-quota)
-- **Right-click Quota** for **Project Handoff**. The panel labels the GPT entry “Codex” and the Antigravity entry “Gemini”. Both screenshots use fictional data. Click to enlarge.
+- **Click Quota to check the models.** See account limits, reset times and live activity for Claude, GPT and Gemini. The lower panel shows seven days of GPT and Gemini usage through Agent Cast. The open panel reads local progress every second without spending tokens. Click a run ID to switch runs. “Results delivered” means Claude has the results. Check the chat for the final merge. [Live activity](docs/GUIDE.en.md#live-activity) · [Understanding quota estimates](docs/GUIDE.en.md#check-quota)
+- **Right-click Quota to choose an app.** In **Project Handoff**, select Claude Code, Codex or Antigravity to continue in the same project.
+
+Both screenshots use fictional data. Click to enlarge.
 
 <p align="center">
   <a href="docs/images/quota-en.png"><img src="docs/images/quota-en.png" width="283" alt="Quota and elapsed time in Cast Meter. Claude waits as GPT runs tests and Gemini edits files"></a>
-  <a href="docs/images/handoff-en.png"><img src="docs/images/handoff-en.png" width="438" alt="Project Handoff showing progress and the next step for ScoreCheck, ready to pass from Claude Code to Codex"></a>
+  <a href="docs/images/handoff-en.png"><img src="docs/images/handoff-en.png" width="438" alt="Project Handoff showing progress and the next step for CastPractice, ready to pass from Claude Code to Codex"></a>
 </p>
 
 ### Open your first project and switch assistants
 
-1. Click **New project** and enter a name such as `PaperDraft`. With Claude as lead (the default), click **Create and add to Cage**. For “Codex” or “Gemini”, click **Create only**. If you’ll need Claude later in local mode, click **Add to Cage** before you add files or change the template.
+1. Click **New project** and enter a name such as `PaperDraft`. The default **Lead app** is Claude Code. Click **Create and add to Cage**. For Codex or Antigravity, click **Create only**. If you’ll need Claude Code later in local mode, click **Add to Cage** before you add files or change the template.
 2. Click **Open folder** and add your materials. Keep the rules and progress files. With the installation path above, the default folder is `~/共享项目/PaperDraft`. Projects created separately in Cage stay outside the local handoff list. Chat attachments aren’t automatically shared.
-3. Select the lead, choose **Terminal** or **Desktop** and click **Open…**. Creating the project alone leaves the client closed. Use Terminal if you only installed the CLIs. Desktop uses Claude Desktop → Code inside Cage, or ChatGPT with Codex or Antigravity on your Mac. [Picking the right desktop folder](docs/GUIDE.en.md#desktop-handoff-and-files)
+3. Select an app under **Next app**, choose **Terminal** or **Desktop** and click **Open…**. Creating the project alone leaves the client closed. Use Terminal if you only installed the CLIs. Desktop uses Claude Desktop → Code inside Cage, or ChatGPT with Codex or Antigravity on your Mac. [Picking the right desktop folder](docs/GUIDE.en.md#desktop-handoff-and-files)
 4. To switch, click **Copy wrap-up** and send the prompt to the original assistant to update `PROGRESS.md`. Save and stop editing. Exit the managed terminal or click **End desktop handoff**. This releases the project marker. You still need to stop any desktop task yourself.
-5. Select the next assistant, click **Copy handoff**, then **Hand to…**. Verify the project folder in the new window before pasting and sending the prompt. The next assistant can read files and progress. Chat history stays with the previous assistant.
+5. Select the next app, click **Copy handoff**, then **Hand to…**. Verify the project folder in the new window before pasting and sending the prompt. The next assistant can read files and progress. Chat history stays with the previous assistant.
 
 **If quota runs out**, skip the wrap-up. Save and stop the original task, end the handoff and refresh. Check recent file changes, add a next step if needed and ask the next assistant to verify progress before continuing. [Recover after a quota interruption](docs/GUIDE.en.md#when-quota-runs-out)
 
@@ -172,7 +174,7 @@ To launch it at login, run `/usr/bin/python3 -I -B configure.py --login-item`.
 
 You can also double-click `Handoff.command` or run `./Handoff.command --terminal` for the terminal interface. To switch Macs, [set up sync](docs/GUIDE.en.md#optional-handoff-between-macs) on both and use **Connect project** for an existing folder. Stop editing on the first Mac and wait for sync to finish.
 
-## Updates and troubleshooting
+## Troubleshooting
 
 | Symptom | What to check |
 |---|---|
@@ -181,9 +183,7 @@ You can also double-click `Handoff.command` or run `./Handoff.command --terminal
 | Text works but a copy request fails | Bind one folder with a [unique, supported name](docs/GUIDE.en.md#independent-project-copies) and include an eligible file. For a handoff project, Claude must be the writer. For a synced project, start the Claude handoff on this Mac |
 | Claude quota unavailable or standalone launcher stops | Both need the registered default Cage folder `~/.claude-cage-downloads` to be empty. Move any downloads you need to a safe place. Native consultations work without this empty folder |
 
-**Updating an existing installation?** Collect outstanding results and stop tasks. [Update the source in place](docs/GUIDE.en.md#updates-and-maintenance) and run `/usr/bin/python3 -I -B configure.py --upgrade-plugin`. Reload plugins in Cage. Under **Agent Cast → Tools**, check for version 1.8.0 and the phrases “独立方案 plan” and “只读审改动 review” in the tool description. An updated version number alone can hide an old service still running.
-
-[Full guide](docs/GUIDE.en.md) · [Security and privacy](SECURITY.en.md) · [Backup and removal](docs/GUIDE.en.md#updates-and-maintenance)
+[Full guide](docs/GUIDE.en.md) · [Security and privacy](SECURITY.en.md) · [Backup and removal](docs/GUIDE.en.md#maintenance-and-removal)
 
 ## Acknowledgments and license
 

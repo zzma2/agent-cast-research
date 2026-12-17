@@ -4,7 +4,6 @@ let root = Bundle.main.bundleURL.deletingLastPathComponent()
 let panelWidth: CGFloat = 438
 let panelHeight: CGFloat = 526
 typealias Obj = [String:Any]
-let names = ["Claude","Codex","Gemini"]
 let colors = [NSColor(red:0.85,green:0.40,blue:0.25,alpha:1),NSColor(red:0.07,green:0.57,blue:0.45,alpha:1),NSColor(red:0.25,green:0.46,blue:0.86,alpha:1)]
 func timeString(_ epoch:Double,_ fmt:String)->String {
     let f=DateFormatter()
@@ -145,15 +144,15 @@ final class Board:NSView {
         label(timeString(run.started,"HH:mm:ss"),126,299,11,.regular,muted,false,true)
         label(tr("本轮用时")+"  "+run.elapsed(now),416,299,11,.medium,muted,true,true)
         box(12,321,414,61,9,NSColor.labelColor.withAlphaComponent(0.045))
-        for (i,name) in names.enumerated(){
+        for (i,entry) in MeterMember.all.enumerated(){
             let x=CGFloat(12+138*i)
             if i>0 {box(x,332,1,38,0,.separatorColor)}
-            let member=run.members[name.lowercased()]
+            let member=run.members[entry.id]
             let absent=i>0 && member==nil
             let failed=i==0 ? run.phase == .failed : member?.state == .failed
             let caption=i==0 ? run.phase.title : member?.state.title ?? (run.phase == .planning ? tr("等待派发") : tr("未参与"))
             box(x+12,338,7,7,3.5,absent ? .tertiaryLabelColor:colors[i])
-            label(name,x+26,332,13,.semibold,absent ? muted:.labelColor)
+            label(entry.model,x+26,332,13,.semibold,absent ? muted:.labelColor)
             label(caption,x+12,355,12,.regular,failed ? .systemRed:absent ? muted:.labelColor)
         }
     }
@@ -162,24 +161,24 @@ final class Board:NSView {
         let accounts=data["accounts"] as? Obj ?? [:]
         let rows=data["recent"] as? [Obj] ?? []
         let now=Date().timeIntervalSince1970
-        let last=names.compactMap{(accounts[$0] as? Obj)?["at"] as? Double}.max() ?? 0
+        let last=MeterMember.all.compactMap{(accounts[$0.key] as? Obj)?["at"] as? Double}.max() ?? 0
         box(0,0,panelWidth,bounds.height,0,.windowBackgroundColor)
         label(tr("订阅额度"),20,14,19,.semibold)
         let caption=failed ? tr("读取失败，显示上次快照") : busy ? tr("正在更新…") : last>0 ? tr("更新于 %@ · 本地时间",timeString(last,"HH:mm:ss")):tr("等待首次刷新")
         label(caption,115,21,11,.regular,failed ? .systemOrange:muted)
-        label(tr("账号"),21,55,11,.medium,muted)
+        label(tr("模型"),21,55,11,.medium,muted)
         label(tr("5 小时剩余"),141,55,11,.medium,muted)
         label(tr("7 天剩余"),287,55,11,.medium,muted)
-        for (i,name) in names.enumerated(){
-            let acct=accounts[name] as? Obj ?? [:]
+        for (i,entry) in MeterMember.all.enumerated(){
+            let acct=accounts[entry.key] as? Obj ?? [:]
             let y=CGFloat(76+71*i)
             let color=colors[i]
             let ts=(acct["at"] as? Double) ?? 0
             let old=failed || acct["error"] != nil || (ts>0 && now-ts>=180)
             box(12,y,414,66,9,.controlBackgroundColor)
             box(23,y+18,7,7,3.5,color)
-            label(name,36,y+10,15,.semibold)
-            let sub=old ? (ts>0 && now-ts<3600 ? tr("旧值 ")+timeString(ts,"HH:mm") : tr("暂无有效数据")) : [tr("Cage 默认账号"),"ChatGPT","Antigravity"][i]
+            label(entry.model,36,y+10,15,.semibold)
+            let sub=old ? (ts>0 && now-ts<3600 ? tr("旧值 ")+timeString(ts,"HH:mm") : tr("暂无有效数据")) : entry.provider
             label(sub,36,y+36,11,.regular,old ? .systemOrange:muted)
             for (j,k) in ["short","week"].enumerated(){
                 let x=CGFloat(141+146*j)
@@ -207,14 +206,15 @@ final class Board:NSView {
         label(tr("近 7 天的子模型用量 · 含缓存"),416,306,11,.regular,muted,true)
         let cols:[CGFloat]=[273,407]
         label(tr("任务时间"),24,335,11,.medium,muted)
-        label("Codex tokens",cols[0],335,11,.medium,muted,true)
+        label("GPT tokens",cols[0],335,11,.medium,muted,true)
         label(tr("Gemini 估算 tokens"),cols[1],335,11,.medium,muted,true)
         for (i,r) in rows.prefix(4).enumerated() {
             let y=CGFloat(358+i*23)
             if let date=r["date"] as? String, let t=r["time"] as? String {
                 label(date.suffix(5).replacingOccurrences(of:"-",with:"/")+"   "+t,24,y,12,.regular,muted,false,true)
             }
-            for (j,k) in names.dropFirst().enumerated(){
+            for (j,entry) in MeterMember.all.dropFirst().enumerated(){
+                let k=entry.key
                 let n=(r[k] as? [Int])?.first
                 label(n.map(integer) ?? (r.keys.contains(k) ? tr("未知"):"—"),cols[j],y,12,.medium,.labelColor,true,true)
             }
@@ -222,7 +222,8 @@ final class Board:NSView {
         if rows.isEmpty {label(tr("最近 7 天没有可用记录"),24,375,12,.regular,muted)}
         box(21,452,396,1,0,.separatorColor)
         label(tr("共 %@ 轮",String(rows.count)),24,460,12,.medium)
-        for (j,k) in names.dropFirst().enumerated() {
+        for (j,entry) in MeterMember.all.dropFirst().enumerated() {
+            let k=entry.key
             let numbers=rows.compactMap{($0[k] as? [Int])?.first}
             let partial=numbers.count<rows.filter{$0.keys.contains(k)}.count
             let val=numbers.isEmpty ? "—":(partial ? "≥ ":"")+integer(numbers.reduce(0,+))
@@ -230,6 +231,17 @@ final class Board:NSView {
         }
     }
 }
+private func writePreview(_ view:NSView, _ filename:String) {
+    view.layoutSubtreeIfNeeded()
+    let size=view.bounds.size
+    guard let bitmap=NSBitmapImageRep(bitmapDataPlanes:nil,pixelsWide:Int(size.width)*2,
+        pixelsHigh:Int(size.height)*2,bitsPerSample:8,samplesPerPixel:4,hasAlpha:true,
+        isPlanar:false,colorSpaceName:.deviceRGB,bytesPerRow:0,bitsPerPixel:0) else {return}
+    bitmap.size=size
+    view.cacheDisplay(in:view.bounds,to:bitmap)
+    try? bitmap.representation(using:.png,properties:[:])?.write(to:root.appendingPathComponent("var/"+filename))
+}
+
 final class Delegate:NSObject, NSApplicationDelegate, NSPopoverDelegate {
     func popoverDidClose(_ notification:Notification){ board.stopWatching() }
     let item=NSStatusBar.system.statusItem(withLength:NSStatusItem.variableLength)
@@ -245,10 +257,12 @@ final class Delegate:NSObject, NSApplicationDelegate, NSPopoverDelegate {
         if CommandLine.arguments.contains("--render-handoff"){
             NSApp.appearance=NSAppearance(named:.aqua)
             let sample=CommandLine.arguments.contains("--sample")
-            var row:Obj=["projects":[tr("协作项目")],"name":tr("协作项目"),"owner":"claude","healthy":true,"rev":"sample","initial":true,"modified":Date().timeIntervalSince1970]
+            let projectName=sample ? "CastPractice" : tr("协作项目")
+            var row:Obj=["projects":[projectName],"name":projectName,"owner":"claude","healthy":true,"rev":"sample","initial":true,"modified":Date().timeIntervalSince1970]
             if sample {
                 row["initial"]=false
-                row["body"]=tr("目标：统计非空分数并保留零值\n完成：实现 summarize，增加缺失值测试\n验证：已有 8 项通过，空列表未测\n下一步：验证空列表并复核均值\n相关文件：scores.py、test_scores.py")
+                row["body"]=tr("已核对两种方法的四组实验结果。\n原预处理流程下得分为 70 和 71，新流程下为 75 和 76。\n新方法在两组对照中都高 1 分。\n已更新 results.md 和 compare.py。")
+                row["memo"]=tr("给 compare.py 补一个测试，确认缺少任一分数时会提示数据不全。")
             }
             desk.display(row)
             desk.choose(desk.choices[1])
@@ -256,12 +270,9 @@ final class Delegate:NSObject, NSApplicationDelegate, NSPopoverDelegate {
                 row["session"]="test";row["owner"]="codex";row["who"]="codex"
                 row["busy"]=true;row["phase"]="desktop";desk.display(row)
             }
-            let w=desk.window
-            w.displayIfNeeded();desk.content.layoutSubtreeIfNeeded()
-            if let bitmap=desk.content.bitmapImageRepForCachingDisplay(in:desk.content.bounds){
-                desk.content.cacheDisplay(in:desk.content.bounds,to:bitmap)
-                try? bitmap.representation(using:.png,properties:[:])?.write(to:root.appendingPathComponent(CommandLine.arguments.contains("--held") ? "var/desktop-held.png" : (sample ? "var/desktop-example.png":"var/desktop-empty.png")))
-            }
+            desk.window.displayIfNeeded()
+            let filename=CommandLine.arguments.contains("--held") ? "desktop-held.png" : (sample ? "desktop-example.png":"desktop-empty.png")
+            writePreview(desk.content,filename)
             NSApp.terminate(nil);return
         }
         if CommandLine.arguments.contains("--render"){
@@ -269,14 +280,8 @@ final class Delegate:NSObject, NSApplicationDelegate, NSPopoverDelegate {
             board.feed(collect("--cached"))
             board.showActivity(Activity.read(root,now:Date().timeIntervalSince1970))
             let w=NSWindow(contentRect:board.bounds,styleMask:.borderless,backing:.buffered,defer:false)
-            w.contentView=board;w.displayIfNeeded();board.layoutSubtreeIfNeeded()
-            if let bitmap=NSBitmapImageRep(bitmapDataPlanes:nil,pixelsWide:Int(board.bounds.width)*2,
-                pixelsHigh:Int(board.bounds.height)*2,bitsPerSample:8,samplesPerPixel:4,hasAlpha:true,
-                isPlanar:false,colorSpaceName:.deviceRGB,bytesPerRow:0,bitsPerPixel:0){
-                bitmap.size=board.bounds.size
-                board.cacheDisplay(in:board.bounds,to:bitmap)
-                try? bitmap.representation(using:.png,properties:[:])?.write(to:root.appendingPathComponent("var/preview.png"))
-            }
+            w.contentView=board;w.displayIfNeeded()
+            writePreview(board,"preview.png")
             NSApp.terminate(nil);return
         }
         let controller=NSViewController()

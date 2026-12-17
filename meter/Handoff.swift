@@ -1,12 +1,13 @@
 import AppKit
 
-private let members=["claude","codex","gemini"]
+private let members=MeterMember.all.map { $0.id }
+private let appNames=MeterMember.all.map { $0.app }
 private let launchWords=tr("先看 WRITER.md 和 PROGRESS.md，核对每项进度，按优先级和依赖继续未完成事项。只读相关文件，完成后更新进度。")
 private let finishWords=tr("请按事项将完成、验证、下一步和相关相对路径合并到 PROGRESS.md，总计 500 字内。保留未完成和未验证项，然后停止写入。")
 private let unavailable=tr("无法读取交接状态。请检查文稿目录权限后刷新。")
 private func titleFor(_ id:String)->String {
     guard let i=members.firstIndex(of:id) else{return tr("未知")}
-    return names[i]
+    return appNames[i]
 }
 func bridge(_ request:Obj)->Obj {
     let proc=Process(),output=Pipe(),input=Pipe()
@@ -147,11 +148,11 @@ final class Handoff:NSObject,NSWindowDelegate,NSTextFieldDelegate {
         field.placeholderString=tr("可选。写一句接下来要做的事，切换时一起保存。")
         field.delegate=self;field.cell?.wraps=true;field.cell?.isScrollable=false;field.maximumNumberOfLines=0;field.lineBreakMode = .byCharWrapping
         add(field,23,320,510,68)
-        label(NSTextField(labelWithString:""),tr("由谁继续"),24,405,110,14,.semibold)
+        label(NSTextField(labelWithString:""),tr("接手应用"),24,405,110,14,.semibold)
         label(detail,"",133,407,396,12,.regular,.secondaryLabelColor);detail.alignment = .right
         for (i,b) in choices.enumerated(){
             b.tag=i;b.setButtonType(.pushOnPushOff);b.bezelStyle = .rounded;b.controlSize = .large
-            b.target=self;b.action=#selector(choose(_:));b.title=["Claude · Cage","Codex","Gemini"][i]
+            b.target=self;b.action=#selector(choose(_:));b.title=appNames[i]
             b.font = .systemFont(ofSize:14,weight:.medium)
             add(b,18+CGFloat(i*174),433,172,39)
         }
@@ -204,7 +205,7 @@ final class Handoff:NSObject,NSWindowDelegate,NSTextFieldDelegate {
                 tr("切换前，请在原会话粘贴收尾语并退出。若额度用完，直接退出后补写下一步。"))
             tell(m,.secondaryLabelColor);return
         }
-        if selected=="claude" && !healthy{tell(cloud && row["canBind"] as? Bool == true ? tr("使用 Claude 前，核对目录后点「登记到 Cage」。也可直接选 Codex 或 Gemini。"):tr("请先在 Cage 解锁并检查项目绑定及网络。也可选择 Codex 或 Gemini。"),.systemOrange);return}
+        if selected=="claude" && !healthy{tell(cloud && row["canBind"] as? Bool == true ? tr("使用 Claude Code 前，核对目录后点「登记到 Cage」。也可直接选 Codex 或 Antigravity。"):tr("请先在 Cage 解锁并检查项目绑定及网络。也可选择 Codex 或 Antigravity。"),.systemOrange);return}
         if unknown{tell(tr("无法核实 Cage 是否占用。确认旧会话已停止写入后再继续。"),.systemOrange);return}
         if phase=="failed"{tell(row["error"] as? String ?? tr("请核对客户端状态。"),.systemOrange);return}
         if phase=="expired"{tell(tr("终端未在 45 秒内打开，请重试。"),.systemOrange);return}
@@ -309,7 +310,7 @@ final class Handoff:NSObject,NSWindowDelegate,NSTextFieldDelegate {
         if s.hasPrefix("# 进度\n"){s=String(s.dropFirst("# 进度\n".count))}
         field.stringValue=row["memo"] as? String ?? ""
         next.stringValue=initial ? tr("接下来做什么") : tr("下一步补记（优先）")
-        if initial && !field.stringValue.isEmpty{s=tr("已记录下一步，等待第一次执行。\n\n任务完成后，请让当前模型更新 PROGRESS.md。")}
+        if initial && !field.stringValue.isEmpty{s=tr("已记录下一步，等待第一次执行。\n\n任务完成后，请在当前应用中更新 PROGRESS.md。")}
         let para=NSMutableParagraphStyle();para.lineSpacing=3
         progress.textStorage?.setAttributedString(NSAttributedString(string:s,attributes:[.font:NSFont.systemFont(ofSize:13),.foregroundColor:NSColor.labelColor,.paragraphStyle:para]))
         progress.scrollRangeToVisible(NSRange(location:0,length:0))
@@ -343,17 +344,18 @@ final class Handoff:NSObject,NSWindowDelegate,NSTextFieldDelegate {
         a.informativeText=detail
         let button=a.addButton(withTitle:new ? tr("新建并登记到 Cage"):tr("接入"))
         a.addButton(withTitle:tr("取消"))
-        let area=NSView(frame:NSRect(x:0,y:0,width:326,height:new ? 78:34))
-        let n=NSTextField(frame:NSRect(x:0,y:48,width:326,height:26))
+        let area=NSView(frame:NSRect(x:0,y:0,width:406,height:new ? 78:34))
+        let n=NSTextField(frame:NSRect(x:0,y:48,width:406,height:26))
         if new {
             n.placeholderString=tr("项目名称");area.addSubview(n);createButton=button
         }
         defer{createButton=nil}
-        let label=NSTextField(labelWithString:tr("主持人"))
-        label.frame=NSRect(x:0,y:7,width:54,height:20);area.addSubview(label)
-        let lead=NSSegmentedControl(labels:names,trackingMode:.selectOne,target:self,action:#selector(changeLead(_:)))
-        lead.frame=NSRect(x:55,y:1,width:271,height:32);lead.selectedSegment=0
-        lead.setAccessibilityLabel(tr("首任主持人"));area.addSubview(lead)
+        let label=NSTextField(labelWithString:tr("主持应用"))
+        label.frame=NSRect(x:0,y:7,width:68,height:20);area.addSubview(label)
+        let lead=NSSegmentedControl(labels:appNames,trackingMode:.selectOne,target:self,action:#selector(changeLead(_:)))
+        lead.segmentDistribution = .fillProportionally
+        lead.frame=NSRect(x:69,y:1,width:337,height:32);lead.selectedSegment=0
+        lead.setAccessibilityLabel(tr("首个主持应用"));area.addSubview(lead)
         a.accessoryView=area
         if new{a.window.initialFirstResponder=n}
         guard a.runModal() == .alertFirstButtonReturn, members.indices.contains(lead.selectedSegment) else{return nil}
@@ -361,7 +363,7 @@ final class Handoff:NSObject,NSWindowDelegate,NSTextFieldDelegate {
     }
     @objc func newProject(){
         guard discardOK() else{return}
-        let detail=(cloud ? tr("新项目保存在 OneDrive / Documents / Research。"):tr("新项目保存在「共享项目」。"))+tr("选 Claude 会将新目录登记到 Cage。选 Codex 或 Gemini 可直接开始，无需登记。")
+        let detail=(cloud ? tr("新项目保存在 OneDrive / Documents / Research。"):tr("新项目保存在「共享项目」。"))+tr("选 Claude Code 会将新目录登记到 Cage。选 Codex 或 Antigravity 可直接开始，无需登记。")
         if let (name,lead)=projectPrompt(new:true,detail:detail){createOrBind("create",name,lead:lead)}
     }
     @objc func rebind(){
@@ -377,7 +379,7 @@ final class Handoff:NSObject,NSWindowDelegate,NSTextFieldDelegate {
         update(req){[self] out in
             if let problem=out["problem"] as? String {
                 if dirty{tell(problem,.systemOrange)}else{load("",notice:problem)}
-            }else{load(name,notice:localOnly ? tr("已创建，由 %@ 主持。需要 Claude 时再登记到 Cage。",titleFor(lead)):tr("已登记。点「打开目录」放入文件，或直接选择客户端。"))}
+            }else{load(name,notice:localOnly ? tr("已创建，由 %@ 主持。需要 Claude Code 时再登记到 Cage。",titleFor(lead)):tr("已登记。点「打开目录」放入文件，或直接选择客户端。"))}
         }
     }
     @objc func saveOnly(){submit("save")}
@@ -389,15 +391,15 @@ final class Handoff:NSObject,NSWindowDelegate,NSTextFieldDelegate {
             if row["chooseOwner"] as? Bool==true {
                 guard let (_,lead)=projectPrompt(new:false,detail:detail) else{return}
                 req["owner"]=lead
-            }else if !confirm(tr("接入「%@」？",name),detail+tr("保留已同步的主持人。"),tr("接入")){return}
+            }else if !confirm(tr("接入「%@」？",name),detail+tr("保留已同步的主持应用。"),tr("接入")){return}
             update(req){[self] out in
                 if let problem=out["problem"] as? String {tell(problem,.systemOrange);return}
-                load(name,notice:tr("已接入。需要使用 Claude 时，请核对目录并点「登记到 Cage」。"))
+                load(name,notice:tr("已接入。需要使用 Claude Code 时，请核对目录并点「登记到 Cage」。"))
             }
             return
         }
         if !held{submit(desktop ? "desktop":"launch");return}
-        guard confirm(tr("结束「%@」的桌面接手？",current),tr("请先保存文件并停止 %@ 中的任务。仅解除接手占用，不会关闭窗口或停止模型。",titleFor(ownerID)),tr("已停止写入，结束接手")) else{return}
+        guard confirm(tr("结束「%@」的桌面接手？",current),tr("请先保存文件并停止 %@ 中的任务。仅解除接手占用，不会关闭应用或停止任务。",titleFor(ownerID)),tr("已停止写入，结束接手")) else{return}
         update(["action":"release","name":current,"session":session,"stopped":true]){[self] out in
             if let s=out["problem"] as? String{tell(s,.systemOrange);return}
             load(current,notice:cloud ? tr("已结束接手。换机前请等两端 OneDrive 同步完成。"):"")

@@ -14,7 +14,9 @@ PROFILE=Path.home()/'.claude-cage'
 CODEX=ROOT/'bin/codex' if (ROOT/'bin/codex').is_file() else Path.home()/'.local/bin/codex'
 AGY=ROOT/'bin/agy'
 CHECKS=cage_guard.CHECKS
+# NAMES is part of the WRITER.md format, including existing synced projects.
 NAMES={'claude':'Claude','codex':'Codex','gemini':'Gemini'}
+APP_NAMES={'claude':'Claude Code','codex':'Codex','gemini':'Antigravity'}
 CLOUD_CONFIG=ROOT/'var'/'onedrive-root'
 if CLOUD_CONFIG.exists() or CLOUD_CONFIG.is_symlink():
     BASE=onedrive.root(CLOUD_CONFIG)
@@ -160,7 +162,7 @@ def persist(folder,d):
     save(statefile(folder.name),json.dumps(d,ensure_ascii=False,indent=2)+'\n')
 
 def verify_owner(owner):
-    if not isinstance(owner,str) or owner not in NAMES:raise Stop('请选择 Claude、Codex 或 Gemini。')
+    if not isinstance(owner,str) or owner not in NAMES:raise Stop('请选择 Claude Code、Codex 或 Antigravity。')
     return owner
 
 def init(name,owner='claude'):
@@ -196,7 +198,7 @@ def ready():
     d=call('status')
     try:return cage_guard.verify(d)
     except (ValueError,TypeError,KeyError,AttributeError):
-        raise Stop('Cage 未就绪或关键检查未全部通过，停止启动 Claude。') from None
+        raise Stop('Cage 未就绪或关键检查未全部通过，停止启动 Claude Code。') from None
 
 def registered(folder):
     info=json.loads((PROFILE/'projects.json').read_text())
@@ -533,7 +535,7 @@ def run_client(folder,d,who,fd,progress,report):
         # No model message. The interactive program holds the same lock as the launcher.
         env={k:v for k,v in os.environ.items() if not k.startswith(('CLAUDE_','ANTHROPIC_','SSH_','CODEX_','GEMINI_','GOOGLE_','AGY_','OPENAI_','DYLD_','PYTHON'))}
         env['PWD']=str(folder)
-        print('打开 '+NAMES[who]+' · '+folder.name+'。请在客户端输入任务，或粘贴接手语。',flush=True)
+        print('打开 '+APP_NAMES[who]+' · '+folder.name+'。请在客户端输入任务，或粘贴接手语。',flush=True)
         proc=subprocess.Popen(command(who),cwd=folder,env=env,pass_fds=(fd,))
     except BaseException:
         switch(folder,d,old,brief=prior)
@@ -566,7 +568,7 @@ def launch(name,who,*,expected=None,report=lambda event:None,unknown_ok=False,cl
         if busy is None:
             if expected is not None and not unknown_ok:raise Stop('无法确认 Cage 终端状态，请刷新并确认旧会话已停止。')
             print('无法核实 Cage 终端状态，需自行确认旧会话已停止。')
-        print('项目 '+name+'  ·  当前主写 '+NAMES[d['owner']])
+        print('项目 '+name+'  ·  当前主写 '+APP_NAMES[d['owner']])
         if expected is None:print(progress)
         if who=='note':
             text=input('原会话已停止后，可补记下一步（仅限脱敏文字，回车取消） > ')
@@ -581,12 +583,12 @@ def launch(name,who,*,expected=None,report=lambda event:None,unknown_ok=False,cl
             return
         if who=='gemini':print('首次使用请自行审阅条款及交互数据授权，可取消勾选可选的数据分享。')
         if expected is None:
-            print('将打开 '+NAMES[who]+'。先退出旧会话，确保没有其他客户端在编辑。')
+            print('将打开 '+APP_NAMES[who]+'。先退出旧会话，确保没有其他客户端在编辑。')
             if input('确认已停止其他写入并继续？[y/N] ').strip().lower()!='y':return
         run_client(folder,d,who,fd,progress,report)
 
 def pick_owner():
-    choice=input('首任主持人：1 Claude（默认）  2 Codex  3 Gemini > ').strip() or '1'
+    choice=input('主持应用：1 Claude Code（默认）  2 Codex  3 Antigravity > ').strip() or '1'
     return verify_owner({'1':'claude','2':'codex','3':'gemini'}.get(choice))
 
 def menu():
@@ -601,7 +603,7 @@ def menu():
     if value=='n':
         name=verify_name(input('新建空白项目名称 > ').strip())
         owner=pick_owner()
-        print('新建 '+str(BASE/name)+'，由 '+NAMES[owner]+' 主持。')
+        print('新建 '+str(BASE/name)+'，由 '+APP_NAMES[owner]+' 主持。')
         prompt='新建并仅向 Cage 登记该目录？' if owner=='claude' else '新建项目，不向 Cage 登记？'
         if input(prompt+'[y/N] ').lower()!='y':return
         init(name,owner)
@@ -616,9 +618,9 @@ def menu():
         owner=pick_owner() if not (folder/'WRITER.md').exists() else 'claude'
         connect(name,identity(folder),owner)
     folder,d=load(name)
-    print('\n'+name+'  ·  当前写入者 '+NAMES[d['owner']])
+    print('\n'+name+'  ·  当前写入者 '+APP_NAMES[d['owner']])
     print(readfile(folder,'PROGRESS.md'))
-    print('1  Cage Claude    2  Codex    3  Gemini\n4  补记下一步     5  查看进度   6  在 Finder 打开项目')
+    print('1  Claude Code（Cage）  2  Codex  3  Antigravity\n4  补记下一步     5  查看进度   6  在 Finder 打开项目')
     if not d['registered']:print('7  在本机登记到 Cage')
     action=input('选择操作，回车退出 > ').strip()
     if action in ('1','2','3','4'):

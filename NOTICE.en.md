@@ -10,7 +10,7 @@
 
 ## References and external dependencies
 
-- Research examples draw on [Academic Research Skills](https://github.com/Imbad0202/academic-research-skills) and paper-search metadata fields. Earlier versions queried [Europe PMC](https://europepmc.org/RestfulWebService) and [Crossref](https://www.crossref.org/documentation/retrieve-metadata/rest-api/). The panel no longer performs literature searches.
+- Research examples draw on [Academic Research Skills](https://github.com/Imbad0202/academic-research-skills) and paper-search metadata fields.
 - [T3 Code](https://github.com/pingdotgg/t3code) provided references for [usage reporting](https://t3.codes/docs/usage) and the [Antigravity usage reader](https://github.com/pingdotgg/t3code/blob/6782b7d5a6d88eb67aba3553d6a358bec18c5f03/apps/server/src/provider/Drivers/antigravityUsageReader.ts). This project implements the field interpretation and estimation in Python and requires no running T3 service. Credit to T3 Tools Inc. under its [MIT license](https://github.com/pingdotgg/t3code/blob/6782b7d5a6d88eb67aba3553d6a358bec18c5f03/LICENSE).
 - [Claude Cage](https://claude-cage.com/) provides the isolated environment. See the [workbench](https://claude-cage.com/docs/workbench/), [plugin approvals](https://claude-cage.com/docs/plugins/), [network checks](https://claude-cage.com/docs/network/), [agent API](https://claude-cage.com/docs/agent/) and [Claude Desktop](https://claude-cage.com/docs/desktop/).
 - The clients are [Anthropic Claude Code](https://code.claude.com/docs/en/overview), [OpenAI Codex CLI](https://developers.openai.com/codex/cli/) and [Google Antigravity CLI](https://antigravity.google/docs/cli/overview). See also [Antigravity projects](https://antigravity.google/docs/projects/).

@@ -1,6 +1,6 @@
 # Agent Cast Research
 
-**简体中文** · [English](README.en.md)　｜　[安装](#在-mac-上安装完整工作流) · [第一次协作](#第一次咨询) · [怎么提问](#常用操作) · [Cast Meter](#用菜单栏交接项目) · [升级与排错](#升级与排错)
+**简体中文** · [English](README.en.md)　｜　[安装](#在-mac-上安装完整工作流) · [第一次协作](#第一次咨询) · [怎么提问](#常用操作) · [Cast Meter](#用菜单栏交接项目) · [常见问题](#常见问题)
 
 **在同一个对话里，让 Claude、GPT 和 Gemini 一起做研究、写代码。**
 
@@ -54,7 +54,7 @@ Agent Cast Research 是一套面向中国科研人员和开发者的 macOS 协�
 
 ## 在 Mac 上安装完整工作流
 
-已有旧版请看[升级与排错](#升级与排错)。首次安装需要 macOS 14 或更新版本、三家可用账号和额度。下面的命令都在 **Mac 自带的「终端」** 运行，按 ⌘ 空格搜索「终端」。每行执行成功再继续。
+首次安装需要 macOS 14 或更新版本、三家可用账号和额度。下面的命令都在 **Mac 自带的「终端」** 运行，按 ⌘ 空格搜索「终端」。每行执行成功再继续。
 
 ### 准备客户端
 
@@ -113,7 +113,7 @@ cd "$HOME/agent-cast-research" && ls configure.py
 
 ### 第一次用独立副本
 
-用 `CastPractice` 练习上面的组会例子。若还想从菜单栏换人，也可以改用 [Cast Meter 新建项目](#第一次打开项目和换人)并选 Claude 主持。练习只核对虚构分数，无需训练模型。
+用 `CastPractice` 练习上面的组会例子。若还想从菜单栏换人，也可以改用 [Cast Meter 新建项目](#第一次打开项目和换人)并选择 Claude Code 作为主持应用。练习只核对虚构分数，无需训练模型。
 
 1. **准备文件。** 在空项目中告诉 Claude「请独立新建 `results.md`。两列依次为原方法、新方法。原预处理下得分为 70、71，新预处理下为 75、76。分数越高越好。」每份副本至少需要一个可用文件。
 2. **在原对话派活。**「请 GPT 和 Gemini 各用完整副本。GPT 新建并运行 `compare.py`，计算每行新方法比原方法高多少分。Gemini 在 `results.md` 补一段论文结果和图注。你核对两份改动，给我看合并建议，暂不写回。」
@@ -150,21 +150,23 @@ zsh meter/build.sh && open "./Cast Meter.app"
 
 想在每次登录 Mac 时自动启动，运行 `/usr/bin/python3 -I -B configure.py --login-item`。
 
-- **左键点「额度」** 看三家额度、重置时间、协作进度和近 7 天的子模型用量。面板打开时每秒读一次本地进度，不额外消耗 token。点轮次编号切换记录。「已回传 Claude」只表示结果送达，最终合并情况看原对话。[进度](docs/GUIDE.md#协作进度) · [额度与估算](docs/GUIDE.md#看额度)
-- **右键点「额度」** 打开「项目接手」。面板上的「Codex」对应 GPT，「Gemini」通过 Antigravity 接入。两张截图均使用虚构数据，点击放大。
+- **左键点「额度」看模型。** 按 Claude、GPT、Gemini 查看对应账号的额度、重置时间和协作进度。下方汇总近 7 天派给 GPT 和 Gemini 的用量。面板打开时每秒读一次本地进度，不额外消耗 token。点轮次编号切换记录。「已回传 Claude」只表示结果送达，最终合并情况看原对话。[进度](docs/GUIDE.md#协作进度) · [额度与估算](docs/GUIDE.md#看额度)
+- **右键点「额度」选应用。** 在「项目接手」里选择 Claude Code、Codex 或 Antigravity，继续处理同一项目。
+
+两张截图均使用虚构数据，点击放大。
 
 <p align="center">
   <a href="docs/images/quota-zh.png"><img src="docs/images/quota-zh.png" width="283" alt="Cast Meter 显示三家额度、协作进度与用时。Claude 等待结果，GPT 运行测试，Gemini 修改文件"></a>
-  <a href="docs/images/handoff-zh.png"><img src="docs/images/handoff-zh.png" width="438" alt="中文项目接手窗口，查看 ScoreCheck 进度和下一步，准备从 Claude Code 切换到 Codex"></a>
+  <a href="docs/images/handoff-zh.png"><img src="docs/images/handoff-zh.png" width="438" alt="中文项目接手窗口，查看 CastPractice 进度和下一步，准备从 Claude Code 切换到 Codex"></a>
 </p>
 
 ### 第一次打开项目和换人
 
-1. 点「新建项目」，例如 `PaperDraft`。默认 Claude 主持，点「新建并登记到 Cage」。选「Codex」或「Gemini」时点「只新建项目」。本地模式若以后还要用 Claude，**在放文件或修改模板前**点「登记到 Cage」。
+1. 点「新建项目」，例如 `PaperDraft`。「主持应用」默认选中 Claude Code，点「新建并登记到 Cage」。选择 Codex 或 Antigravity 时点「只新建项目」。本地模式若以后还要用 Claude Code，**在放文件或修改模板前**点「登记到 Cage」。
 2. 点「打开目录」，把共用材料放进去，保留规则和进度文件。按上面的安装位置，默认目录为 `~/共享项目/PaperDraft`。在 Cage 单独创建的项目不会自动出现在本地接手列表，聊天附件也不会自动共享。
-3. 选主持人和「终端」或「桌面端」，点「打开…」。新建项目本身不会启动对话。只有命令行工具时选「终端」。桌面端使用 Cage 内的 Claude Desktop → Code，以及 Mac 上的 ChatGPT（含 Codex）或 Antigravity。[桌面端如何选目录](docs/GUIDE.md#桌面接手和文件)
+3. 在「接手应用」中选定应用，再选「终端」或「桌面端」，点「打开…」。新建项目本身不会启动对话。只有命令行工具时选「终端」。桌面端使用 Cage 内的 Claude Desktop → Code，以及 Mac 上的 ChatGPT（含 Codex）或 Antigravity。[桌面端如何选目录](docs/GUIDE.md#桌面接手和文件)
 4. 换人前点「复制收尾语」，发给原助手更新 `PROGRESS.md`。保存并停止写入，退出接手终端或点「结束桌面接手」。这不会替你停止桌面任务。
-5. 选下一位，点「复制接手语」和「交给…」。核对新窗口的文件夹，再粘贴发送。下一位可以读文件和进度，无法继承原聊天。
+5. 选下一款应用，点「复制接手语」和「交给…」。核对新窗口的文件夹，再粘贴发送。下一位可以读文件和进度，无法继承原聊天。
 
 **突然断额**时可跳过收尾语。先保存并停止原任务，结束接手后刷新。查看近期文件变化，按需补一句下一步，交给新助手核实后继续。[断额接手](docs/GUIDE.md#claude-额度突然用完)
 
@@ -172,7 +174,7 @@ zsh meter/build.sh && open "./Cast Meter.app"
 
 也可以双击 `Handoff.command`，或运行 `./Handoff.command --terminal` 使用纯终端入口。需要换电脑时，先在两台 Mac [配置同步目录](docs/GUIDE.md#可选的跨-mac-接手)，用「接入项目」连接已有文件夹，等原电脑停止写入且同步完成后再接手。
 
-## 升级与排错
+## 常见问题
 
 | 遇到的问题 | 先检查这里 |
 |---|---|
@@ -181,9 +183,7 @@ zsh meter/build.sh && open "./Cast Meter.app"
 | 咨询成功，副本没发出 | 确认只绑定一个文件夹，名称唯一且[符合命名要求](docs/GUIDE.md#独立项目副本)，范围内有可用文件。接手项目应由 Claude 主写，同步项目还需在本机启动 Claude 接手 |
 | Claude 额度无法读取或独立启动器停止 | 两者要求 Cage 已登记默认空目录 `~/.claude-cage-downloads`。先妥善移走需保留的下载内容。原生对话咨询无需这个空目录 |
 
-**升级已有安装。** 先收齐结果并停止任务。按[升级步骤](docs/GUIDE.md#更新和维护)在原位置更新代码，再运行 `/usr/bin/python3 -I -B configure.py --upgrade-plugin`。在 Cage 重新加载插件，打开「Agent Cast → 工具」。确认版本 1.8.0，工具说明中出现「独立方案 plan」和「只读审改动 review」。如果只更新了版本号，旧服务可能还在运行。
-
-[完整操作手册](docs/GUIDE.md) · [安全与隐私](SECURITY.md) · [备份与卸载](docs/GUIDE.md#更新和维护)
+[完整操作手册](docs/GUIDE.md) · [安全与隐私](SECURITY.md) · [备份与卸载](docs/GUIDE.md#维护与卸载)
 
 ## 致谢与许可
 

@@ -1,5 +1,16 @@
 import Foundation
 
+// Keep quota/session keys and lowercase activity/handoff IDs independent of UI labels.
+struct MeterMember {
+    let key, model, app, provider: String
+    var id: String { key.lowercased() }
+    static let all = [
+        MeterMember(key:"Claude", model:"Claude", app:"Claude Code", provider:"Anthropic"),
+        MeterMember(key:"Codex", model:"GPT", app:"Codex", provider:"OpenAI"),
+        MeterMember(key:"Gemini", model:"Gemini", app:"Antigravity", provider:"Google")
+    ]
+}
+
 // macOS chooses from the bundle's declared languages before the first window opens.
 let chinese = Bundle.main.preferredLocalizations.first?.hasPrefix("zh") == true
 func tr(_ key:String) -> String {

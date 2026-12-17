@@ -15,15 +15,19 @@ class ActivityReader(unittest.TestCase):
             root=Path(tmp).resolve()
             main=root/'main.swift'
             main.write_text("""import Foundation
-func tr(_ key:String)->String { key }
+typealias Obj = [String:Any]
 let testRoot=URL(fileURLWithPath:CommandLine.arguments[1])
 let rows=Activity.read(testRoot,now:5000)
 print(rows.map { $0.phase.rawValue }.joined(separator:","))
 print(rows.map { $0.elapsed(5000) }.joined(separator:","))
+for entry in MeterMember.all {
+    let step=rows.first?.members[entry.id]?.state.rawValue ?? "-"
+    print([entry.key,entry.model,entry.app,entry.id,step].joined(separator:"|"))
+}
 """)
             tool=root/'read'
             subprocess.run(['swiftc','-module-cache-path',str(root/'cache'),
-                            str(ROOT/'meter/Activity.swift'),str(main),'-o',str(tool)],check=True)
+                            str(ROOT/'meter/Activity.swift'),str(ROOT/'meter/Locale.swift'),str(main),'-o',str(tool)],check=True)
             directory=root/'var/activity'
             directory.mkdir(parents=True)
             def row(n,phase,started,updated):
@@ -47,9 +51,14 @@ print(rows.map { $0.elapsed(5000) }.joined(separator:","))
             expired=row(12,'ready',4200,4870)
             expired.write_text(json.dumps(dict(json.loads(expired.read_text()),expires=4950)))
             check=lambda:subprocess.check_output([str(tool),str(root)],text=True).splitlines()
-            self.assertEqual(check(),['waiting,waiting,ready,ready,returned','00:50,01:00,00:50,04:50,00:04'])
+            actual=check()
+            self.assertEqual(actual[:2],['waiting,waiting,ready,ready,returned','00:50,01:00,00:50,04:50,00:04'])
+            # Quota records and event IDs must survive display name changes.
+            self.assertEqual(actual[2:],['Claude|Claude|Claude Code|claude|-',
+                                        'Codex|GPT|Codex|codex|testing',
+                                        'Gemini|Gemini|Antigravity|gemini|-'])
             directory.rename(root/'other')
             directory.symlink_to(root/'other')
-            self.assertEqual(check(),['',''])
+            self.assertEqual(check()[:2],['',''])
 
 if __name__=='__main__':unittest.main()

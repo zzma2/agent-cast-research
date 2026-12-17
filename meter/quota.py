@@ -165,7 +165,7 @@ if __name__=='__main__':
     if '--json' in sys.argv:print(json.dumps(d,ensure_ascii=False))
     else:
         for name,acct in d['accounts'].items():
-            print(name,acct.get('error',''))
+            print('GPT' if name=='Codex' else name,acct.get('error',''))
             for k,label in [('short','5 小时'),('week','7 天')]:
                 w=acct.get(k)
                 print('  ',label,'未提供' if not w else f"已用 {w['used']:g}%   剩余 {100-w['used']:g}%   "+(time.strftime("重置 %m/%d %H:%M",time.localtime(w['reset'])) if w['reset'] else ''))

@@ -113,7 +113,7 @@ If checksums, directory identity, permission or sync checks fail, verify the sou
 
 ## Live activity
 
-After dispatching from Claude in Cage or using the standalone launcher, click Quota in the menu bar. For an existing installation, [upgrade the plugin and rebuild Cast Meter](#updates-and-maintenance). Click the run counter to switch between multiple rounds.
+After dispatching from Claude in Cage or using the standalone launcher, click Quota in the menu bar. Live activity shows Claude, GPT and Gemini by model name. Click the run counter to switch between multiple rounds.
 
 - **Native chat.** Claude’s column shows waiting, ready for collection and delivery. Ask Claude to collect a ready result in the original chat without dispatching again. “Results delivered” confirms the plugin returned the results. The standalone launcher can also show Claude planning and reviewing.
 - **Assistant activity.** Ordinary consultations show consulting, replied or failed. In copy mode the panel uses recent client events to show reading, editing or running tests. Labels can lag or skip short actions. Check the review for actual test outcomes and accepted edits. Separate desktop sessions are outside this view.
@@ -123,7 +123,7 @@ After dispatching from Claude in Cage or using the standalone launcher, click Qu
 
 Open `Cast Meter.app` and click Quota in the menu bar. With the optional login item, `~/Library/LaunchAgents/local.agentcast.quotameter.login.plist` launches the app once at login. After quitting, reopen it manually. Keep it with the checkout.
 
-- **Account limits.** The upper panel shows reported usage, remaining quota and local reset times for five-hour and seven-day windows where available. These include other account activity. Providers may round or delay numbers. Unavailable means no figure was supplied.
+- **Account limits.** The upper panel groups account limits by model name and shows reported usage, remaining quota and local reset times for five-hour and seven-day windows where available. These include other account activity. Providers may round or delay numbers. Unavailable means no figure was supplied.
 - **Agent Cast usage.** The lower panel covers seven local calendar days including today. It lists the last four rounds and includes other rounds in the totals. GPT usage comes from cumulative Codex session counts. Estimates for Gemini use Antigravity records and follow the [T3 reader](https://github.com/pingdotgg/t3code/blob/6782b7d5a6d88eb67aba3553d6a358bec18c5f03/apps/server/src/provider/Drivers/antigravityUsageReader.ts). Both include cached tokens. A dash means no dispatch, Unknown means unknown usage and ≥ means incomplete records. Counts cannot predict subscription charges. The meter does not export Claude chats for attribution.
 - **Refresh.** The app reads a local snapshot first. Normal cache lifetime is three minutes. Click Refresh to query immediately. After an error, cached readings may remain visible for up to an hour. There is no background polling for quota. `var/limits.json` stores percentages, times and error messages. Run `python3 -I -B meter/quota.py` or add `--cached` for the snapshot only.
 - **Sources.** Claude checks require an unlocked, ready Cage with passing critical checks and an empty, registered default download directory. The meter sends initialization and `get_usage` control requests through Cage. The meter reads GPT quota via the Codex app-server’s `account/rateLimits/read` and Gemini quota via Antigravity’s `agy usage`. Client protocol changes may interrupt reporting.
@@ -133,21 +133,21 @@ Open `Cast Meter.app` and click Quota in the menu bar. With the optional login i
 
 Right-click Quota in the menu bar, select Quota → Project Handoff, or double-click [Handoff.command](../Handoff.command). Without the meter this opens the terminal menu. Check the selected name. The picker remembers the last project. Initially it sorts local projects by registration file update time and synced projects by name.
 
-**New project.** Click New project, enter a name and choose Lead. Claude is selected each time. Create and add to Cage creates and registers that single new folder. For “Codex” or “Gemini”, click **Create only** to create the project without Cage. For an existing [synced folder](#optional-handoff-between-macs), use Connect project. Synced projects can be registered later after review. In local mode, click **Add to Cage** before changing the template or adding files if you plan to use Claude later.
+**New project.** Click New project, enter a name and choose **Lead app**. Claude Code is the default. Create and add to Cage creates and registers that single new folder. For Codex or Antigravity, click **Create only** to create the project without Cage. For an existing [synced folder](#optional-handoff-between-macs), use Connect project. Synced projects can be registered later after review. In local mode, click **Add to Cage** before changing the template or adding files if you plan to use Claude Code later.
 
-The first lead is the initial writer. Choosing one sends no message and opens no model. You can switch writers later. Native Agent Cast requests still originate from Claude in Cage.
+The lead app is the initial writer. Choosing one sends no message and opens no client. You can switch writers later. Native Agent Cast requests still originate from Claude in Cage.
 
 ### Desktop handoff and files
 
 1. Select the project. Save and stop edits. If the outgoing assistant has quota, use Copy wrap-up to ask for a progress update first. Otherwise end its handoff and check the automatic record. Add a short next step if needed, up to 180 characters. Save only updates progress.
-2. Pick an assistant and leave Desktop selected. Click Copy handoff, then Hand to… or Open…. The launcher copies only the prompt when requested and sends no message. Desktop accounts, model choices and permissions are independent of terminal settings.
+2. Under **Next app**, select Claude Code, Codex or Antigravity and leave **Desktop** selected. Click Copy handoff, then Hand to… or Open…. The launcher copies only the prompt when requested and sends no message. Desktop accounts, model choices and permissions are independent of terminal settings.
 3. **Check the actual project folder before sending.** Use Open folder to compare paths. Projects in different locations may have identical names. The new client has no automatic access to the old chat.
 
 | Panel label | In the desktop client |
 |---|---|
-| Claude | Inside Cage, go to [Claude Desktop](https://claude-cage.com/docs/desktop/) → Code. If needed, choose “Open a folder”, check the selection and click 使用此项目. Trust only the verified workspace. Check the project name and Local below the input box. Use “+ → Add files or photos” for a chat attachment. |
+| Claude Code | Inside Cage, go to [Claude Desktop](https://claude-cage.com/docs/desktop/) → Code. If needed, choose “Open a folder”, check the selection and click 使用此项目. Trust only the verified workspace. Check the project name and Local below the input box. Use “+ → Add files or photos” for a chat attachment. |
 | Codex | Use GPT through Codex. The reference app is ChatGPT. The launcher passes it the path. If it shows an old conversation or the folder is absent, add that local folder in Codex. Start a new conversation in the verified project and paste the prompt. |
-| Gemini | In Antigravity, select the project, or use “New Project → This Computer → Add Folder”. Choose the specific folder in [Local mode](https://antigravity.google/docs/projects/). Avoid creating a worktree or sharing a parent. “Add Context → Files” attaches to a conversation. |
+| Antigravity | In the project menu, select the project, or use “New Project → This Computer → Add Folder”. Choose the specific folder in [Local mode](https://antigravity.google/docs/projects/). Avoid creating a worktree or sharing a parent. “Add Context → Files” attaches to a conversation. |
 
 - For files all three need, use Finder to place them anywhere in the project. An existing `资料/` directory is optional. Review metadata, permissions and links. Attachments can reach the selected service and may be unavailable to the next assistant.
 - Return to app reopens the current client. Before switching, save and stop the task and click End desktop handoff. This releases the claim while leaving the client open. Stop any independently opened windows yourself.
@@ -158,7 +158,7 @@ The first lead is the initial writer. Choosing one sends no message and opens no
 
 1. Confirm the previous assistant stopped writing. End the desktop handoff or exit the terminal. If you worked directly in Cage, select the project and click Refresh. For an [unlisted project](../README.en.md#open-your-first-project-and-switch-assistants), open the local folder directly.
 2. Review Progress. If the note says “Check both controls” and you see a new `compare.py` and changes to `results.md`, verify that both the script and the table compare methods within the same preprocessing pipeline before rerunning. Add the goal if it existed only in chat.
-3. Select “Codex” or “Gemini”, copy the prompt, click Hand to…, verify the project and send it. No final Claude call is needed.
+3. Select Codex or Antigravity, copy the prompt, click Hand to…, verify the project and send it. No final Claude call is needed.
 
 Opening or refreshing the panel previews changes. Ending a desktop handoff, exiting a managed terminal or starting a new handoff reconciles saved changes in `WRITER.md`. A later handoff compares again after an interruption. The lead is asked to update `PROGRESS.md` as work advances. The tool preserves the written body and manual notes. The model may have missed an update.
 
@@ -168,7 +168,7 @@ Indexes in `var/handoff/` or `var/handoff-onedrive/` stay local. They use relati
 
 ### Status and controls
 
-- Writer records the last selected writer. Client open indicates that a terminal process started. Login or trust prompts may still be pending. Ready means the tool found no known session. If Cage occupancy is unknown, confirm that other windows stopped. Terminal launch requests expire in 45 seconds and work once.
+- Writer shows the last selected app. Choose the app in the panel. The tool updates the writer marker in `WRITER.md` automatically. Client open indicates that a terminal process started. Login or trust prompts may still be pending. Ready means the tool found no known session. If Cage occupancy is unknown, confirm that other windows stopped. Terminal launch requests expire in 45 seconds and work once.
 - If progress changed, save your draft elsewhere, refresh and check it again. An already saved note survives a launch failure. To stay with the same assistant, leave it selected and click Open.
 - Review first-use permissions. Antigravity starts in [plan mode](https://antigravity.google/docs/cli/modes/). Shift + Tab can switch to default for individual edit approvals. The Codex terminal uses workspace-write and medium reasoning with restrictions on network access and escalation.
 - For a terminal-only menu, use `./Handoff.command --terminal`. The separate `Agent Cast.command` launcher needs Claude for planning and review.
@@ -206,19 +206,13 @@ Cage asks before each call by default. To reduce interruptions, open **Plugins �
 
 Each plugin process allows up to six unattended assistant calls in any three minutes, shared by ordinary consultations and copy requests. Two recipients count as two. Failed attempts count, skipped duplicates do not. Excess requests stop without queuing or automatic retries. Reloading clears counts and pending results.
 
-[Cage grants](https://claude-cage.com/docs/plugins/) persist across projects and sessions. An automatic consultation sends the brief to the selected provider. Models and text filters can make mistakes. Keep the default for confidential work. Installation and upgrades leave existing grants unchanged. Check them before upgrading. See [Security](../SECURITY.en.md).
+[Cage grants](https://claude-cage.com/docs/plugins/) persist across projects and sessions. An automatic consultation sends the brief to the selected provider. Models and text filters can make mistakes. Keep the default for confidential work. Review the selected grant in Cage. See [Security](../SECURITY.en.md).
 
-### Updates and maintenance
+### Maintenance and removal
 
 If a CLI is missing, run `/usr/bin/python3 -I -B configure.py --codex /path/to/codex --agy /path/to/agy` with the actual trusted executables. Desktop mode looks for Cage, ChatGPT and Antigravity in `/Applications`. Terminal mode is also available.
 
-**Update an existing installation**
-
-1. Collect outstanding results, stop tasks, end handoffs and quit Cast Meter. Back up the installation and projects. The plugin points to an absolute path, so keep the same installation location.
-2. **ZIP users** can rename the old installation folder as a private backup. Unpack the new version at the original path and check that `configure.py` sits directly inside it. Copy `bin/`, `var/` and `runs/` back from the backup with links and permissions intact. Review any custom changes separately so the new source stays in place. **Git users** can run `git pull --ff-only` from a clean working tree instead.
-3. In the updated folder, run `/usr/bin/python3 -I -B configure.py --upgrade-plugin`. If the installer detects a customized plugin or a different path, check the original location and compare changes. Use `--install-plugin` for a first installation.
-4. Reload plugins in Cage. Under **Agent Cast → Tools**, confirm version 1.8.0 and look for “独立方案 plan” and “只读审改动 review” in the description. Check that `computer` is connected via `/mcp` in a fresh Claude Code chat. Reloading invalidates collection and follow-up codes.
-5. If you use the meter, run `zsh meter/build.sh && open "./Cast Meter.app"`. To launch it at login, run `/usr/bin/python3 -I -B configure.py --login-item`. Only update old project templates when needed with `/usr/bin/python3 -I -B configure.py --upgrade-project "Example"`. Substitute your project name for Example. Review custom rules manually.
+**Backups and reloading.** Back up projects and the installation directory separately. Keep `bin/`, `var/` and `runs/` private. They can contain local clients, settings and run records. The plugin points to the installation path, so keep the folder and app in place. Collect results before reloading plugins, which invalidates collection and follow-up codes.
 
 **Disable or uninstall.** Stop tasks and quit the app. Disable or remove Agent Cast in Cage and revoke any shares you no longer need. If you enabled launch at login, press ⇧⌘G in Finder, go to `~/Library/LaunchAgents/` and verify and move out only `local.agentcast.quotameter.login.plist`. This takes effect at the next login. Back up projects and run records before moving the installation to the Trash. Keep backups with local settings and task contents private.
 
@@ -228,7 +222,7 @@ Install the same version on both Macs and use the same OneDrive account. Each Ma
 
 1. Sync `OneDrive/Documents/Research`. Each immediate subfolder is a project. Use 1–40 Chinese characters, English letters, digits, spaces, hyphens or underscores. Start with a letter, Chinese character or digit and avoid trailing spaces. Choose [Always Keep on This Device](https://support.microsoft.com/en-us/onedrive/save-disk-space-with-onedrive-files-on-demand-for-mac) for each active project on both Macs.
 2. Select an existing folder. Click Open folder to inspect it, then Connect project. The new rules and progress files sync through OneDrive. An existing `AGENTS.md` is preserved, reviewed on each Mac and checked against a local digest. Conflicting template names, links, suspect auto-load settings, possible conflict copies or files still online-only can block setup.
-3. Pick the first lead if no handoff record exists. Claude is the default. Another Mac keeps the synced writer. When using Claude, click Add to Cage on each Mac after reviewing the specific folder. Codex and Antigravity can proceed without registration. Never share all of Research.
+3. Choose a **Lead app** if no handoff record exists. Claude Code is the default. Another Mac keeps the synced writer. When using Claude Code, click Add to Cage on each Mac after reviewing the specific folder. Codex and Antigravity can proceed without registration. Never share all of Research.
 4. Save and stop editing. Click End desktop handoff or exit the tool-launched terminal. Wait for upload on the first Mac and download on the second. Check OneDrive for errors, refresh on the second Mac, verify progress and files, then choose the next writer.
 
 **Avoid simultaneous work.** The occupancy marker travels in `WRITER.md`. The tool checks local File Provider status and rechecks the marker before launch. It cannot detect every change pending on another machine. Manually opened apps create no claim. Avoid offline takeovers and manual marker edits. After a crash, recover on the original Mac first. On conflicts, stop both writers, preserve copies and compare versions. Multiple accounts, Windows and other cloud providers remain untested.
