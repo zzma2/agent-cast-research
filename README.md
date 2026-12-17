@@ -4,15 +4,13 @@
 
 **在同一个对话里，让 Claude、GPT 和 Gemini 一起做研究、写代码。**
 
-Agent Cast Research 面向中国科研人员和开发者。在 [Cage](https://claude-cage.com/) 内的 **Claude Code** 里和 Claude 对话，就能通过 Mac 上的 **Codex** 调用 GPT，通过 **Antigravity** 调用 Gemini。
+Agent Cast Research 将 [Cage](https://claude-cage.com/) 内的 **Claude Code** 与 Mac 本机的 **Codex**（GPT）、**Antigravity**（Gemini）连接起来。
 
 ![戴眼镜的狐狸用放大镜核对实验记录，身旁的小猫检查代码，猫头鹰举起一张对比图。](docs/images/collaboration.jpg)
 
 ## 为什么做 Agent Cast Research？
 
-你只是想请另一个模型独立检查方案，却要在三个窗口之间反复交代背景、同步文件，最后还要自己比对几份改动。
-
-我们想让三家的长处互补，把来回传话的工作交给工具。下表可供分工时参考，实际表现会随任务和模型版本变化。
+Claude、GPT 和 Gemini 各有所长。用得越多，我们越希望能在同一个项目里，让它们一起想办法、动手验证、互相挑错。
 
 | 模型 | 长处 | 需要留意的局限 |
 |---|---|---|
@@ -20,13 +18,21 @@ Agent Cast Research 面向中国科研人员和开发者。在 [Cage](https://cl
 | **GPT** | 逻辑推理、编写代码、定位错误、补齐测试 | 需求模糊时，可能专注于局部实现，忽略用户真正要解决的问题 |
 | **Gemini** | 整合图文资料、探索多种方案、起草文稿 | 思路容易发散，流畅的表述有时会掩盖证据不足 |
 
-**为什么用 Cage？** 我们希望三家能稳定协作，同时让 Claude Code 留在隔离环境中。Cage 让 Claude Code 在虚拟机里运行，网络可以单独配置。Codex 和 Antigravity 则沿用 Mac 上各自的账号和本机网络。
+这些特点会随模型版本和任务变化，实际分工可以灵活调整。
 
-**你决定何时协作。** 日常任务可以只用 Claude。需要帮手时，你可以指定分工，也可以让 Claude 安排。**Agent Cast** 插件通过 Cage 分发任务，把建议、测试结果和文件改动带回原对话。额度用完时，还可以用 **Cast Meter**（可选）切换应用，继续同一个项目。
+可真要让三家一起工作，最忙的往往是你。你得在几个应用之间来回切换，反复交代背景、传递文件、同步进度。
+
+我们想让中国科研人员和开发者在一段对话里就能用好三家模型，同时让它们在各自的环境中稳定协作。
+
+**这正是 Agent Cast Research 的初衷。**
+
+借鉴[数字生命卡兹克的 Agent Cast 协作思路](https://x.com/Khazix0918/status/2124680457623425334)，我们把任务编排交给 Claude Code。Cage 将 Claude Code 隔离在虚拟机中，网络可以单独配置。Codex 和 Antigravity 则沿用 Mac 上的账号和网络。**Agent Cast** 插件在两边传递任务和结果。
+
+平时你可以只用 Claude。需要协作时，在原生对话里说出目标，自己指定分工，或让 Claude 协调 GPT 和 Gemini 并行工作、交叉验证，把结果汇总到原对话。即使一家额度用完，你也可以通过菜单栏应用 **Cast Meter** 让另一家接手项目。
+
+**一个项目，一段对话，集三家之长。**
 
 ## 三家怎样分工
-
-下面两种分工参考了[数字生命卡兹克的协作思路](https://x.com/Khazix0918/status/2124680457623425334)。你可以从项目的任何阶段开始，随时调整分工。
 
 ### 科研工作｜从一个想法到一篇论文
 

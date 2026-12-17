@@ -4,15 +4,13 @@
 
 **Bring Claude, GPT and Gemini into one conversation for research and development.**
 
-Agent Cast Research is built for researchers and developers in China. Talk to Claude in **Claude Code** inside [Cage](https://claude-cage.com/). Claude can delegate to GPT via **Codex** and Gemini via **Antigravity** on your Mac.
+Agent Cast Research connects **Claude Code** inside [Cage](https://claude-cage.com/) with GPT via **Codex** and Gemini via **Antigravity** on your Mac.
 
 ![A fox checks experiment notes with a magnifying glass while a kitten reviews code and an owl holds up a chart.](docs/images/collaboration.jpg)
 
 ## Why Agent Cast Research?
 
-“Get a second opinion on this plan.” That should take one sentence. Switch to another window and suddenly you’re explaining the project again, copying files and comparing edits by hand.
-
-We want the models to complement each other without making you the messenger. These observations are a starting point. Results vary by task and model version.
+Claude, GPT and Gemini each have their strengths. The more we used them, the more we wanted them working on the same project, developing ideas together, testing them and catching each other’s mistakes.
 
 | Model | Strengths | Where it can fall short |
 |---|---|---|
@@ -20,13 +18,21 @@ We want the models to complement each other without making you the messenger. Th
 | **GPT** | Logical reasoning, implementation, debugging and test coverage | When requirements are vague, it can focus on a local fix and miss the user’s underlying goal |
 | **Gemini** | Synthesizing long documents and images, exploring alternatives and structuring a draft | Ideas can sprawl, and polished prose can make weak evidence sound convincing |
 
-**Why Cage?** We want a reliable way to work across all three models while keeping Claude Code isolated. Cage runs Claude Code in a virtual machine with its own network settings. Codex and Antigravity continue to use their own accounts and your Mac’s network.
+Strengths and limitations vary by model version and task. Adjust the roles as you go.
 
-**You decide when to collaborate.** Work with Claude alone, assign roles yourself or let Claude divide the work. The **Agent Cast** plugin sends tasks through Cage and brings suggestions, test results and file changes back to the same chat. If you run out of quota, the optional **Cast Meter** menu bar app lets you hand the project to another app.
+But getting all three to work together can leave you doing most of the coordination. You switch apps, explain the project again, pass files around and keep everyone up to date.
+
+We wanted researchers and developers in China to work with all three models in one conversation while keeping each running reliably in its own environment.
+
+**That’s why we built Agent Cast Research.**
+
+Inspired by [Khazix’s Agent Cast workflow](https://x.com/Khazix0918/status/2124680457623425334), we use Claude Code to coordinate the work. Cage isolates Claude Code in a virtual machine with its own network settings. Codex and Antigravity keep using their own accounts and your Mac’s network. The **Agent Cast** plugin carries tasks and results between the two environments.
+
+You can work with Claude alone. When you want help, describe your goal in Claude Code. Assign roles yourself or let Claude coordinate GPT and Gemini as they work in parallel and cross-check each other’s findings. The results come back to the same chat. If you run out of quota with one model, the **Cast Meter** menu bar app lets you hand the project to another.
+
+**One project. One conversation. The strengths of all three.**
 
 ## Who does what
-
-These examples draw on [Khazix’s approach](https://x.com/Khazix0918/status/2124680457623425334). You can start at any point in a project and change roles as you go.
 
 ### Research · From an idea to a paper
 
