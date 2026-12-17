@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1060" height="666" viewBox="0 0 1060 666" role="img" aria-labelledby="title desc" lang="zh-CN">
   <title id="title">在 Claude 原对话里协作，或让另一家接手同一项目</title>
-  <desc id="desc">Cage 内的 Claude 负责规划和图表设计。用户确认后，Agent Cast 将任务发给本机的 Codex 或 Gemini，再把结果送回 Claude。若需交接，先停止原任务写入，再通过菜单栏选择一位助手，核对同一项目目录并发送接手语。文件和进度留在项目中，聊天记录不随项目转交。</desc>
+  <desc id="desc">你在 Cage 内的 Claude Code 发起协作。Claude 通过 Mac 上的 Codex 调用 GPT，通过 Antigravity 调用 Gemini。Agent Cast 把建议和改动送回原对话。交接时先保存并停止写入，再让下一位助手打开同一目录。</desc>
   <style>
     text { font-family: "Helvetica Neue", Arial, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; fill: #172b45; font-size: 22px }
     .head { font-weight: 700; font-size: 31px }
@@ -21,7 +21,7 @@
       <path d="M10 11H26M10 17H21"/>
     </g>
     <text x="85" y="54" class="head">对话协作</text>
-    <text x="238" y="53" class="sub">Claude 按需选择助手，在原对话里汇总</text>
+    <text x="238" y="53" class="sub">你决定何时协作，Claude 分工、验收并合并</text>
 
     <g id="cage">
       <rect x="32" y="82" width="274" height="294" rx="18" fill="#fff6ed" stroke="#cb6c42" stroke-width="2.2" stroke-dasharray="8 6"/>
@@ -54,7 +54,7 @@
           <circle cx="-15" cy="0" r="5"/><circle cx="15" cy="-13" r="4.5"/><circle cx="15" cy="13" r="4.5"/>
         </g>
         <text x="578" y="277" text-anchor="middle" class="name" style="fill:#244eab">Agent Cast</text>
-        <text x="578" y="319" text-anchor="middle" class="sub">转发已确认的任务</text>
+        <text x="578" y="319" text-anchor="middle" class="sub">分发任务与副本</text>
       </g>
       <g class="wire" stroke="#607eaa">
         <path d="M692 196H743M698 190L691 196 698 202M737 190L744 196 737 202"/>
@@ -65,7 +65,7 @@
         <g class="icon" transform="translate(808 180)" stroke="#067764">
           <path d="M-8 -7L-16 0 -8 7M8 -7L16 0 8 7M3 -11L-3 11"/>
         </g>
-        <text x="836" y="190" class="name" style="fill:#006b5e">Codex</text>
+        <text x="836" y="190" class="name" style="fill:#006b5e">GPT</text>
         <text x="878" y="224" text-anchor="middle" class="sub">实验代码、查漏补缺</text>
       </g>
       <g id="gemini">
@@ -78,7 +78,7 @@
       </g>
     </g>
     <g id="round-trip">
-      <text x="378" y="176" text-anchor="middle" class="route" style="fill:#264caa">你逐次确认</text>
+      <text x="378" y="176" text-anchor="middle" class="route" style="fill:#264caa">你发起协作</text>
       <path d="M316 196H442M432 187L442 196 432 205" class="wire" stroke="#315cbd"/>
       <path d="M441 286H315M325 277L315 286 325 295" class="wire" stroke="#157462"/>
       <text x="378" y="325" text-anchor="middle" class="route" style="fill:#056b59">返回结果</text>

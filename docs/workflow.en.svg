@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1060" height="666" viewBox="0 0 1060 666" role="img" aria-labelledby="title desc" lang="en">
   <title id="title">Consult an assistant or hand off the project</title>
-  <desc id="desc">You approve each request from Claude in Cage. Agent Cast returns replies from Codex or Gemini on the Mac. Save and stop edits before another assistant continues in the same folder.</desc>
+  <desc id="desc">You initiate collaboration in Claude Code inside Cage. Agent Cast connects Claude to GPT via Codex and to Gemini via Antigravity on your Mac. Replies and edits return to the original chat. Save and stop edits before another assistant takes over the folder.</desc>
   <style>
     text { font-family: "Helvetica Neue", Arial, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; fill: #172b45; font-size: 22px }
     .head { font-weight: 700; font-size: 31px }
@@ -20,8 +20,8 @@
       <path d="M6 2H30Q35 2 35 7V20Q35 25 30 25H15L6 32V25Q1 25 1 20V7Q1 2 6 2Z"/>
       <path d="M10 11H26M10 17H21"/>
     </g>
-    <text x="85" y="54" class="head">Consult</text>
-    <text x="238" y="53" class="sub">Claude asks for help and checks the reply in the same chat.</text>
+    <text x="85" y="54" class="head">Team up</text>
+    <text x="238" y="53" class="sub">You invite the models. Claude reviews their work in the same chat.</text>
 
     <g id="cage">
       <rect x="32" y="82" width="274" height="294" rx="18" fill="#fff6ed" stroke="#cb6c42" stroke-width="2.2" stroke-dasharray="8 6"/>
@@ -65,7 +65,7 @@
         <g class="icon" transform="translate(808 180)" stroke="#067764">
           <path d="M-8 -7L-16 0 -8 7M8 -7L16 0 8 7M3 -11L-3 11"/>
         </g>
-        <text x="836" y="190" class="name" style="fill:#006b5e">Codex</text>
+        <text x="836" y="190" class="name" style="fill:#006b5e">GPT</text>
         <text x="878" y="224" text-anchor="middle" class="sub">Code and tests</text>
       </g>
       <g id="gemini">
@@ -78,7 +78,7 @@
       </g>
     </g>
     <g id="round-trip">
-      <text x="378" y="176" font-size="18" text-anchor="middle" class="route" style="fill:#264caa;font-size:18px">Approve each</text>
+      <text x="378" y="176" font-size="18" text-anchor="middle" class="route" style="fill:#264caa;font-size:18px">You decide</text>
       <path d="M316 196H442M432 187L442 196 432 205" class="wire" stroke="#315cbd"/>
       <path d="M441 286H315M325 277L315 286 325 295" class="wire" stroke="#157462"/>
       <text x="378" y="325" text-anchor="middle" class="route" style="fill:#056b59">Reply</text>

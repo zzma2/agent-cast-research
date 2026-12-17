@@ -20,17 +20,21 @@ Put the papers, drafts or experiment records you need in the project folder and 
 
 ## Revising a paper
 
-A reviewer asks “Does your accuracy calculation include unanswered questions?” If the definition just needs a sentence, the current assistant can handle it. If the method, script and table may disagree, try two steps.
+Continue with the [experiment from the README](../README.en.md#who-does-what). A reviewer asks “Does the new method still help with the original preprocessing pipeline?” If the table already answers the question, the current assistant can cite it directly. Bring in the other two models when the scripts, results and text all need checking.
 
-**Review first.** In Claude Code inside Cage, open the project with the evaluation script, methods and results table. Substitute your filenames below.
+**Check the evidence first.** Open the project in Claude Code inside Cage. Substitute your own filenames below.
 
-> Give each assistant a [read-only copy](GUIDE.en.md#independent-project-copies). Have Codex trace the numerator, denominator and treatment of unanswered items through `metrics.py` and `results.md`. Ask Gemini to look for ambiguity in `methods.md` and the table headings. Show me where the evidence conflicts. Leave files untouched.
+> Give GPT and Gemini separate [read-only copies](GUIDE.en.md#independent-project-copies). Have GPT check `compare.py` against `results.md` and identify the two comparisons where only the method changes. Ask Gemini to read `methods.md` as a reviewer and flag places where the text confuses the method with preprocessing. Tell me which questions we can answer and what evidence is missing.
 
-**Decide what to change.** If you decide to report both coverage and accuracy on answered questions, continue in the same chat.
+**Revise the paper.** If a comparison is missing, decide whether to run it. Once you have the four scores, continue in the same chat.
 
-> Give both assistants independent copies. Have Codex implement both metrics and test the case where every question is skipped. Have Gemini update the methods and table headings. Check the code, text and tests and show me the proposed merge first. If raw data is unavailable, keep the original values and flag them for recomputation.
+> Give each model its own copy. Ask GPT to add a test that flags any missing score. Have Gemini revise the results paragraph and reviewer response, stating what stayed fixed for each comparison. Check the numbers in the script, figure caption and response, then show me the proposed merge.
 
-After applying changes, invite the original reviewer to [recheck the changes](GUIDE.en.md#follow-ups-and-reviews) if needed. Before submission, ask Claude to match each reviewer response to a saved revision and verification result. List unfinished experiments separately.
+Here’s a possible reply using the fictional scores in the README.
+
+> With the original preprocessing pipeline, the new method scored 71 and the original method scored 70. With the new pipeline, the scores were 76 and 75, respectively. We have added all four combinations to the results table and now compare methods within each preprocessing pipeline.
+
+Use the last sentence only once the edits are in place. After applying changes, you can ask the original reviewer to [recheck the changes](GUIDE.en.md#follow-ups-and-reviews).
 
 ## Switching assistants or running out of quota
 

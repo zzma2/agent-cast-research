@@ -1,7 +1,7 @@
 #!/bin/zsh -f
 set -eu
 cd "${0:A:h}"
-print 'Agent Cast  ·  Cage Claude + Mac Codex + Gemini'
+print 'Agent Cast  ·  Cage · Claude Code  |  Mac · Codex + Antigravity'
 print '输入一条任务，或用 /work 加空格和需求让 Codex 在新目录写代码。'
 print '每轮会用三家额度。只发送允许三家查看的内容，不读取当前项目。'
 print ''
