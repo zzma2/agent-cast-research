@@ -12,7 +12,7 @@ Agent Cast Research is a macOS workflow built for researchers and developers in 
 
 ## Who does what
 
-**Did the new method really improve your score by six points?**
+### Research · Did the new method really improve your score by six points?
 
 You try a method from a paper and your score rises from 70 to 76. While preparing a lab meeting slide, you realize the preprocessing pipeline changed too. You can afford two more runs. Try asking in Claude Code.
 
@@ -37,16 +37,22 @@ Suppose you get these fictional results. Higher scores are better.
 
 The slide can show the two comparisons side by side. The paper can say “The new method scored one point higher under each preprocessing pipeline.” The original six-point gap combined two changes. Repeated runs would tell you how consistent the difference is.
 
-**For software development**, try the same approach.
+### Software development · What happens if you import the same CSV twice?
 
-> Retries after a timeout sometimes deduct inventory twice. Ask GPT to reproduce the bug with a concurrency test and Gemini to design an independent approach to preventing duplicates. Check the design against the failure cases, then propose a patch and regression tests.
+> Add CSV import to this app. Let users match columns to fields and preview which rows will be skipped and why. Split the work between GPT and Gemini, each in a separate project copy. Test with fictional data and show me the proposed changes before applying them.
+
+- **Claude** designs the preview and sets the rules. IDs are required, and only the first record for each ID is kept.
+- **GPT** implements CSV parsing, validation and duplicate detection, then writes automated tests for missing IDs and repeat imports.
+- **Gemini** designs the field mapping screen and distinguishes rows users can skip (“ID already exists”) from rows they can fix (“Enter the missing ID”).
+
+Claude combines the changes and checks the preview against what the app saves. Two test rows share the ID `A01` and a third has no ID. With an empty table, the first import should **add one record and skip two**. Repeating it should **add none**.
+
+### Three ways to work together
 
 <picture>
   <source media="(max-width: 670px)" srcset="docs/workflow-mobile.en.svg">
   <img src="docs/workflow.en.svg" width="1060" alt="Claude coordinates in Claude Code inside Cage. Agent Cast brings suggestions and changes from GPT and Gemini back to the original conversation. Stop editing before the next assistant takes over the same folder.">
 </picture>
-
-**Three ways to work together**
 
 - **Consult** (`ask`). Send a short brief. For a proposal check or change review, you can also ask an assistant to inspect a read-only project copy and return findings.
 - **Delegate edits** (`copy`). Each assistant can edit its own copy and run offline tests, even on the same files. Claude compares diffs, resolves conflicts and checks the combined result before applying changes as requested. Stay in the original chat.
