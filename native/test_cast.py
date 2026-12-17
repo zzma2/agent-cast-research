@@ -370,7 +370,7 @@ class ApprovalTests(unittest.TestCase):
                 body=json.dumps(dict(plugins=plugins))
                 return subprocess.CompletedProcess(args,0,json.dumps(dict(status='completed',data=dict(body=body))))
             with patch.object(m,'ROOT',root),patch.object(m.team,'CONFIG',config),patch.object(m.subprocess,'run',side_effect=run),patch.object(m,'RECENT',{}),patch.object(m,'AUTO_CALLS',[]):
-                args=dict(request,task=m.team.DEMO,codex_brief='核对均值',gemini_brief='复核缺失值')
+                args=dict(request,task='虚构数据 A=0.8，B 缺失，C=0.9，D=0，计算非空均值。',codex_brief='核对均值',gemini_brief='复核缺失值')
                 msg=dict(method='tools/call',params=dict(name='agent_cast',arguments=args))
                 reply=m.rpc(msg)
                 self.assertFalse(reply['isError'],reply)

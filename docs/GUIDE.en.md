@@ -63,7 +63,7 @@ Open Claude Code inside Cage. Reconnect `computer` via `/mcp` or start a new ses
 
 The filename tells Claude where to save the draft. Gemini only needs the relevant text. For an existing implementation, ask Claude to share the necessary snippet with Codex, review the suggested changes and apply and test them in the project. Use [independent copies](#independent-project-copies) for multi-file edits or offline tests. Use [Project Handoff](#desktop-handoff-and-files) to switch who works directly on the originals.
 
-The Claude Code tool is `mcp__computer__agent_cast`. Where available, type `/mcp__computer__agent-cast` followed by your request. In Claude Desktop look for Agent Cast under computer in the “/” or “+” menu. The entry point can differ by client.
+Ask in plain language. The Claude Code tool is `mcp__computer__agent_cast`. In Claude Desktop look for Agent Cast under computer in the “/” or “+” menu. The entry point can differ by client.
 
 Review the recipient, text and mode. `codex` or `gemini` targets one assistant. `both` uses one request for two. Use `ask` for advice and `work` only when explicitly requesting new source code. Limit the main task to 1,000 characters, each brief to 240 characters and the combined arguments excluding copy path lists to 3,800 bytes. Omit chat history, machine details, URLs, credentials and private paths. Screening can miss sensitive material.
 
@@ -99,7 +99,7 @@ Stay in the same Claude conversation in Cage. Name the assistant you want to hea
 
 Tell Claude what to achieve, what to leave untouched and how to check the work. For example, “Use independent copies. Have Codex fix the edge case in `src/`, preserve the API and run `tests/` while Gemini updates `docs/`. Review both, rerun the key tests and apply only if they pass.” Pick one assistant or let Claude decide. Use `ask` for advice and `work` for new standalone code. Copy requests run through the native chat plugin in Cage.
 
-1. **Confirm the scope.** Open a single-folder project registered in Cage. Its folder name must be unique among registered projects. For managed projects Claude must be the writer in `WRITER.md`. For synced projects start a Claude session through Project Handoff on this Mac. If needed, tell Claude the folder name. Keep the host path private.
+1. **Confirm the scope.** Open a single-folder project registered in Cage. Its folder name must be unique among registered projects. Use 1–40 Chinese characters, English letters, digits, spaces, hyphens or underscores. Start with a letter, Chinese character or digit and avoid trailing spaces. For managed projects Claude must be the writer in `WRITER.md`. For synced projects start a Claude session through Project Handoff on this Mac. If needed, tell Claude the folder name. Keep the host path private.
 2. **Let Claude assign roles.** Ask for full copies for both assistants. Claude sets `mode=copy` and `project`, with `["./"]` in both `codex_files` and `gemini_files`. You can restrict either to a subfolder such as `src/`. Each needs at least one eligible existing file. Their scopes can overlap.
 3. **Check the prompt.** For an individual file, Claude runs `sha256sum -- relative-filename` at the project root and passes the output line to the plugin. A new file uses `new`, two spaces and the relative path. Directories need no per-file checksum from Claude. Both assistants see the shared goal. Each gets its own brief and scope. Review the whole selection because clients may send file contents to their providers.
 4. **Compare the diffs.** Both clients start from the same snapshot, reading, editing and testing offline in separate temporary folders. Claude gets an actual file count (`changed`), a `diff` and a short self-reported `report`. Codex `commands` only counts executions. Collect long diffs in order with `agent_cast_result`, up to 12,000 characters per assistant per page, without dispatching again.
@@ -107,7 +107,7 @@ Tell Claude what to achieve, what to leave untouched and how to check the work. 
 
 **Eligible files.** The [filter](../project_copy.py) accepts UTF-8 source files, Markdown, plain text, LaTeX and other supported formats. Directory scans skip hidden paths, project instructions and common data and dependency folders. Links, suspicious content or files awaiting download can stop the task. Dependencies, data and configuration may be absent. Keep existing filenames and avoid deletions. There is no file count or individual file quota. The combined input snapshot, each output snapshot and each diff have separate 128 MiB safety limits.
 
-**Local execution.** Use Codex CLI with [filesystem permissions](https://developers.openai.com/codex/permissions) and Antigravity CLI with [terminal sandboxing](https://antigravity.google/docs/sandbox/?tab=cli). Only dispatch trusted code and tests. Codex checks that it can write in its copy and cannot read an adjacent marker. If startup fails, check client versions and the installation path. Keep sandboxing enabled. Flag tests that need unavailable dependencies or network access as unverified.
+**Local execution.** Use Codex CLI with [filesystem permissions](https://developers.openai.com/codex/permissions) and Antigravity CLI with [terminal sandboxing](https://antigravity.google/docs/sandbox/?tab=cli). Only dispatch trusted code and tests. Before dispatch, a sandbox check verifies that Codex can write to an edit copy, cannot write during a read-only review and cannot read a neighboring marker in either mode. If only copy requests fail, check client versions, the presence of `/Library/Developer/CommandLineTools/usr/bin/python3` and whether the clients can start with a minimal system path. A wrapper that depends on your shell profile may be missing its runtime. Keep sandboxing enabled. Flag tests that need unavailable dependencies or network access as unverified.
 
 If checksums, directory identity, permission or sync checks fail, verify the source version first. Do not resubmit automatically. Successful requests with the same recipient, task, brief, project and file digests are skipped for three minutes. Collecting a pending result rechecks the source. The plugin cleans temporary copies after the task and keeps only local session IDs for metering. External clients and providers may retain history. After a copy client fails, that assistant cools down for five minutes in the current plugin process. Other approved assignments can proceed. No work is automatically retried or reassigned.
 
@@ -131,7 +131,7 @@ Open `Cast Meter.app` and click Quota in the menu bar. With the optional login i
 
 ## Project handoff
 
-Right-click Quota in the menu bar, select Quota → Project Handoff, or double-click [Handoff.command](../Handoff.command). Check the selected name. The picker remembers the last project. Initially it sorts local projects by registration file update time and synced projects by name.
+Right-click Quota in the menu bar, select Quota → Project Handoff, or double-click [Handoff.command](../Handoff.command). Without the meter this opens the terminal menu. Check the selected name. The picker remembers the last project. Initially it sorts local projects by registration file update time and synced projects by name.
 
 **New project.** Click New project, enter a name and choose Lead. Claude is selected each time. Create and add to Cage creates and registers that single new folder. With Codex or Gemini, Create only creates the project without Cage. For an existing [synced folder](#optional-handoff-between-macs), use Connect project. Synced projects can be registered later after review. In local mode, click **Add to Cage** before changing the template or adding files if you plan to use Claude later.
 
@@ -156,8 +156,8 @@ The first lead is the initial writer. Choosing one sends no message and opens no
 
 ### When quota runs out
 
-1. Confirm the previous assistant stopped writing. End the desktop handoff or exit the terminal. If you worked directly in Cage, select the project and click Refresh.
-2. Review Progress. If the note says “data cleaned” but you see a modified regression script and a new results file, check completeness and reproducibility before rerunning. Add the goal if it existed only in chat.
+1. Confirm the previous assistant stopped writing. End the desktop handoff or exit the terminal. If you worked directly in Cage, select the project and click Refresh. For an [unlisted project](../README.en.md#open-your-first-project-and-switch-assistants), open the local folder directly.
+2. Review Progress. If the note says “Check accuracy next” and you see a new `metrics.py` and changes to `results.md`, compare denominators in the script and the table before rerunning. Add the goal if it existed only in chat.
 3. Select Codex or Gemini, copy the prompt, click Hand to…, verify the project and send it. No final Claude call is needed.
 
 Opening or refreshing the panel previews changes. Ending a desktop handoff, exiting a managed terminal or starting a new handoff reconciles saved changes in `WRITER.md`. A later handoff compares again after an interruption. The lead is asked to update `PROGRESS.md` as work advances. The tool preserves the written body and manual notes. The model may have missed an update.
@@ -210,10 +210,17 @@ Each plugin process allows up to six unattended assistant calls in any three min
 
 ### Updates and maintenance
 
-- If a CLI is missing, run `/usr/bin/python3 -I -B configure.py --codex /path/to/codex --agy /path/to/agy` with the actual trusted executables. Desktop mode looks for Cage, ChatGPT and Antigravity in `/Applications`. Terminal mode is also available.
-- Save your work, end the handoff and quit the meter before updating the checkout in place. Run `./meter/build.sh`, then `open "./Cast Meter.app"`. If you enabled launch at login, rerun `/usr/bin/python3 -I -B configure.py --login-item` to update the path. The installer preserves custom login items.
-- Only if needed, update the plugin with `/usr/bin/python3 -I -B configure.py --upgrade-plugin` or project rules with `/usr/bin/python3 -I -B configure.py --upgrade-project "Example"`. Replace Example with the project name. Review custom rules manually. Reload the plugin in Cage and check tool availability in a new chat.
-- Before uninstalling, stop active tasks and quit the app. Revoke relevant Cage shares, uninstall the plugin and remove any configured login item. Back up projects and local state separately. Deleting the checkout leaves files in other locations intact.
+If a CLI is missing, run `/usr/bin/python3 -I -B configure.py --codex /path/to/codex --agy /path/to/agy` with the actual trusted executables. Desktop mode looks for Cage, ChatGPT and Antigravity in `/Applications`. Terminal mode is also available.
+
+**Update an existing installation**
+
+1. Collect outstanding results, stop tasks, end handoffs and quit Cast Meter. Back up the installation and projects. The plugin points to an absolute path, so keep the same installation location.
+2. **ZIP users** can rename the old installation folder as a private backup. Unpack the new version at the original path and check that `configure.py` sits directly inside it. Copy `bin/`, `var/` and `runs/` back from the backup with links and permissions intact. Review any custom changes separately so the new source stays in place. **Git users** can run `git pull --ff-only` from a clean working tree instead.
+3. In the updated folder, run `/usr/bin/python3 -I -B configure.py --upgrade-plugin`. If the installer detects a customized plugin or a different path, check the original location and compare changes. Use `--install-plugin` for a first installation.
+4. Reload plugins in Cage. Under **Agent Cast → Tools**, confirm version 1.8.0 and look for “独立方案 plan” and “只读审改动 review” in the description. Check that `computer` is connected via `/mcp` in a fresh Claude Code chat. Reloading invalidates collection and follow-up codes.
+5. If you use the meter, run `zsh meter/build.sh && open "./Cast Meter.app"`. To launch it at login, run `/usr/bin/python3 -I -B configure.py --login-item`. Only update old project templates when needed with `/usr/bin/python3 -I -B configure.py --upgrade-project "Example"`. Substitute your project name for Example. Review custom rules manually.
+
+**Disable or uninstall.** Stop tasks and quit the app. Disable or remove Agent Cast in Cage and revoke any shares you no longer need. If you enabled launch at login, press ⇧⌘G in Finder, go to `~/Library/LaunchAgents/` and verify and move out only `local.agentcast.quotameter.login.plist`. This takes effect at the next login. Back up projects and run records before moving the installation to the Trash. Keep backups with local settings and task contents private.
 
 ## Optional handoff between Macs
 
@@ -228,19 +235,18 @@ Install the same version on both Macs and use the same OneDrive account. Each Ma
 
 ## Standalone Mac launcher
 
-This separate entry point uses real quota. Unlock Cage, sign in to its default Claude account and double-click **Agent Cast.command** in Finder. Only submit a task you can share with all three providers. Every launch starts a new task.
-
-| Input | Expected result |
-|---|---|
-| `/demo` | Synthetic scores with three valid observations and a 0.5667 mean |
-| Compare two missing-data methods for three groups at two time points. | Claude splits the task, Codex and Gemini answer independently, Claude reviews. |
-| `/work Write scores.py to count nonblank scores and average them, including zero. Ask Gemini for three tests.` | Codex writes in a new folder. Gemini advises. Claude reviews the source without executing it. |
-
-From a terminal, run the following live demo. For a custom request, omit `--demo`, use standard input for multiple lines and add `--work` only for code generation.
+For a separate discussion, unlock Cage, sign in to the default Claude account and double-click **Agent Cast.command**. You can also start it from the installation folder.
 
 ```sh
-./team.py --demo
+zsh -f "./Agent Cast.command"
 ```
+
+Enter one line. Every round uses quota from all three services and sends the original request to both assistants. Each run starts outside your existing project and chat.
+
+- **Consult.** Enter “Retries sometimes save duplicate experiment results. Compare two ways to prevent double counting.” Claude divides the work, receives both answers and reviews them.
+- **Generate standalone source.** Enter `/work Write a Python function to deduplicate results by run ID. Ask Gemini for edge cases.` Codex writes in a new folder, Gemini advises and Claude reviews the source without executing it. To edit an existing project, request [independent copies](#independent-project-copies) in the original chat.
+
+For multiple lines, pipe plain text to `/usr/bin/python3 -I -B team.py`. Add `--work` to generate standalone source.
 
 ### What runs where
 
@@ -257,8 +263,6 @@ Codex uses read-only for advice and workspace-write for code. Shell tools, apps,
 
 ## Verification scope
 
-Run `/usr/bin/python3 -I -B tests/run.py` from the repository root for offline tests in temporary folders. The separate `./team.py --demo` command calls real models and consumes quota.
+Run `/usr/bin/python3 -I -B tests/run.py` from the installation folder. Temporary directories, synthetic data and simulated clients cover installation, dispatch, collection, copies, conflicts, activity, quota and handoff without using model quota. Check your real accounts with [a first consultation](../README.en.md#your-first-consultation).
 
-- **Cast Meter.** Synthetic data was used to check both interface languages, lead selection and cancellation. Offline tests cover login item migration, file changes, quota interruptions and consecutive handoffs. Verify the actual folder after switching desktop clients.
-- **OneDrive.** Tests on one Mac covered sync status, a single-project mount, file readback and revocation. Two independent directories simulated a switch between machines. Sync latency between physical devices remains untested.
-- **Agent Cast.** Run `/usr/bin/python3 -I -B examples/research/analyze.py` from the repository root and compare with [the expected output](../examples/research/expected.json). This checks local calculations only. Live collaboration also requires signed-in clients with available quota. Network checks describe conditions at the time of inspection.
+Two directories simulate a switch between Macs. Sync latency between two physical Macs remains untested. Verify the active project when switching desktop clients. Network and isolation checks describe conditions at the time of inspection.

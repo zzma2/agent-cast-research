@@ -4,7 +4,7 @@ from unittest.mock import patch
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
 import cage_guard, configure, team
-from examples.research.analyze import analyze
+
 
 class Workflow(unittest.TestCase):
     def setUp(self):
@@ -38,6 +38,25 @@ class Workflow(unittest.TestCase):
         with self.assertRaises(ValueError):configure.install_plugin(ROOT,self.temp,upgrade=True)
         with self.assertRaises(ValueError):configure.install_plugin(ROOT,self.temp)
         self.assertEqual(script.read_text(),'local changes')
+
+    def test_launcher_rejects_retired_or_unknown_commands_without_dispatch(self):
+        # A stale or mistyped shortcut must never submit a paid request.
+        script=self.temp/'Agent Cast.command'
+        shutil.copy(ROOT/script.name,script)
+        (self.temp/'team.py').write_text("raise SystemExit('dispatched')")
+        for line in ('/demo',' /demo','/wrong','/work','/work     ',''):
+            r=subprocess.run(['/bin/zsh','-f',str(script)],input=line+'\n',text=True,capture_output=True)
+            self.assertNotIn('dispatched',r.stderr,line)
+            self.assertIn('没有调用模型',r.stdout,line)
+
+    def test_launcher_passes_task_as_data(self):
+        script=self.temp/'Agent Cast.command'
+        shutil.copy(ROOT/script.name,script)
+        (self.temp/'team.py').write_text('import sys,json\nprint(json.dumps([sys.argv[1:],sys.stdin.read(),sys.flags.isolated]))')
+        for prefix,args in [('',[]),('/work ',['--work'])]:
+            text='A vs. B $(whoami) *'
+            r=subprocess.run(['/bin/zsh','-f',str(script)],input=prefix+text+'\n',text=True,capture_output=True,check=True)
+            self.assertEqual(json.loads(r.stdout.splitlines()[-1]),[args,text+'\n',1])
 
     def test_login_item(self):
         app=self.temp/'Cast Meter.app'
@@ -87,17 +106,25 @@ class Workflow(unittest.TestCase):
         f.write_text('\n# result\nif True:\n    pass\n')
         self.assertEqual(team.submitted_code(self.temp),{'data.py':f.read_text()})
 
-    def test_reproducible_example(self):
-        folder=ROOT/'examples/research'
-        src=folder/'scores.csv'
-        before=src.read_bytes()
-        expected=json.loads((folder/'expected.json').read_text())
-        out=subprocess.check_output([sys.executable,'-I','-B',str(folder/'analyze.py')],cwd=self.temp)
-        self.assertEqual(json.loads(out),expected)
-        self.assertEqual((expected['n'],expected['zeros'],expected['missing'],expected['mean']),(3,1,1,'0.5667'))
-        self.assertEqual(src.read_bytes(),before)
-        for rows in [b'A,1\nA,2',b'A,',b'A,NaN',b',2']:
-            with self.assertRaises(ValueError):analyze(b'id,score\n'+rows)
+    def test_install_from_instructions_without_models(self):
+        # Use a private home, stand-in CLIs and the same two commands a new user runs.
+        root=self.temp/'agent-cast-research'
+        root.mkdir()
+        shutil.copy(ROOT/'configure.py',root)
+        shutil.copytree(ROOT/'native/agent-cast',root/'native/agent-cast')
+        env=dict(os.environ,HOME=str(self.temp),PATH=str(self.temp) + os.pathsep + os.defpath)
+        for tool in ('codex','agy'):
+            (self.temp/tool).symlink_to('/usr/bin/false')
+        args=[sys.executable,'-I','-B','configure.py']
+        def setup(*flags):
+            return subprocess.run(args+list(flags),cwd=root,env=env,text=True,capture_output=True)
+        self.assertEqual(setup().returncode,0)
+        self.assertNotEqual(setup('--install-plugin').returncode,0)
+        (self.temp/'.claude-cage').mkdir()
+        self.assertEqual(setup('--install-plugin').returncode,0)
+        self.assertTrue((self.temp/'.claude-cage/plugins/agent-cast/server.py').is_file())
+        self.assertFalse(configure.copy_opted_in(root))
+        self.assertFalse(list((root/'runs').iterdir()))
 
     def test_rehearsal_without_models(self):
         # Execute the complete coordinator and real upstream CLI with local fixture workers.
@@ -118,10 +145,12 @@ class Workflow(unittest.TestCase):
                 self.assertEqual(state['phase'],'reviewing')
                 self.assertEqual({v["state"] for v in state['members'].values()},{'done'})
                 self.assertEqual(set(payload['answers']),set(team.WORKERS))
-                result='样本量 3，均值 0.5667 '+' '.join(payload['answers'].values())
+                self.assertIn('保留零',payload['answers']['antigravity'])
+                self.assertIn(format((.8+.9+0)/3,'.4f'),payload['answers']['codex'])
+                result=' '.join(payload['answers'].values())
             return dict(model=['fixture'],result=result)
         with patch.multiple(team,ROOT=root,CONFIG=config,claude=orchestrate),contextlib.redirect_stdout(io.StringIO()):
-            run=team.launch(team.DEMO,demo=True)
+            run=team.launch('虚构数据 A=0.8，B 缺失，C=0.9，D=0，计算非空均值。')
         snap,=(root/'var/activity').glob('*.json')
         self.assertEqual(json.loads(snap.read_text())['phase'],'complete')
         self.assertIn('0.5667',(run/'RESULT.md').read_text())
